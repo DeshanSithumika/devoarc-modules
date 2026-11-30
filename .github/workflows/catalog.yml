@@ -1,0 +1,40 @@
+name: Module catalogue
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Re-sign and commit catalog.json with the DEVOARC_SIGNING_KEY secret
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get
+      - run: dart test
+
+      # Optional CI signing. Without it, sign locally with bin/publish.dart and commit.
+      - name: Sign and publish
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        env:
+          DEVOARC_SIGNING_KEY: ${{ secrets.DEVOARC_SIGNING_KEY }}
+          DEVOARC_MODULES_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/main
+        run: |
+          dart run bin/publish.dart
+          git config user.name "devoarc-catalog-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add catalog.json
+          if ! git diff --cached --quiet; then git commit -m "Publish module catalogue" && git push; fi
+
+      # Every push/PR: the committed catalogue must verify exactly as the app verifies it.
+      - run: dart run bin/verify.dart

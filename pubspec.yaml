@@ -1,0 +1,14 @@
+name: devoarc_modules
+description: Publishing tools for the DevoArc IoT Hub module catalogue.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  crypto: ^3.0.6
+  cryptography: ^2.7.0
+
+dev_dependencies:
+  test: ^1.25.0

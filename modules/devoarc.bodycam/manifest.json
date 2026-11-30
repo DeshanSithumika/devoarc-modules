@@ -1,0 +1,68 @@
+{
+  "moduleId": "devoarc.bodycam",
+  "productId": "devoarc-bodycam-v1",
+  "name": "BodyCam",
+  "category": "Cameras",
+  "tagline": "Wearable camera with live preview, recording control and downloads",
+  "description": "ESP32-CAM based wearable camera that records MJPEG/AVI to microSD. Pair by scanning the QR sticker; the camera can also join your phone's hotspot or home Wi-Fi through Bluetooth setup.",
+  "version": "1.0.1",
+  "minimumCoreVersion": "1.0.0",
+  "supportedPlatforms": [
+    "android",
+    "ios"
+  ],
+  "supportedDeviceModels": [
+    "AI-Thinker ESP32-CAM (OV2640)"
+  ],
+  "requiredPermissions": [
+    "camera",
+    "bluetooth",
+    "localNetwork"
+  ],
+  "supportedFeatures": [
+    "qrPairing",
+    "livePreview",
+    "recordingControl",
+    "recordingsDownload",
+    "wifiProvisioning",
+    "cameraSettings",
+    "shareAccess"
+  ],
+  "communicationProtocols": [
+    {
+      "transport": "wifiAccessPoint",
+      "name": "bodycam-http",
+      "version": 1,
+      "purpose": "Status, recording, files, settings, MJPEG preview (token auth)"
+    },
+    {
+      "transport": "ble",
+      "name": "bodycam-ble-setup",
+      "version": 1,
+      "purpose": "Encrypted Wi-Fi credential provisioning"
+    }
+  ],
+  "configurationSchema": {},
+  "commands": [
+    {
+      "name": "RECORD_START"
+    },
+    {
+      "name": "RECORD_STOP"
+    },
+    {
+      "name": "SYNC_TIME"
+    },
+    {
+      "name": "WIFI_FORGET"
+    }
+  ],
+  "hardwareNotes": [
+    "Must pass DEVOARC-BODYCAM-V1/tests/ACCEPTANCE_CHECKLIST.md on real hardware before release.",
+    "The REC LED is always on while recording; use only where recording is permitted."
+  ],
+  "releaseStatus": "TESTING",
+  "releaseNotes": "Module icon and accent colour, published from the DevoArc modules repository.",
+  "accentColor": "#F2A33A",
+  "publisher": "DevoArc"
+}

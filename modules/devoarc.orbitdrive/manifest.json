@@ -1,0 +1,190 @@
+{
+  "moduleId": "devoarc.orbitdrive",
+  "productId": "devoarc-orbitdrive-v1",
+  "name": "OrbitDrive",
+  "category": "Smart displays",
+  "tagline": "Round dashboard display for speed, time, weather and media",
+  "description": "A small desk/dashboard robot with a round display. The phone sends GPS speed, clock, weather, media and (Android) notification summaries over encrypted Bluetooth LE. Optional Wi-Fi mode adds stand-alone clock and weather and authenticated LAN remote control.",
+  "version": "1.0.1",
+  "minimumCoreVersion": "1.0.0",
+  "supportedPlatforms": [
+    "android",
+    "ios"
+  ],
+  "supportedDeviceModels": [
+    "ESP32-C3 + GC9A01",
+    "Waveshare ESP32-S3-Touch-LCD-1.28",
+    "Waveshare ESP32-S3-Touch-LCD-2.1"
+  ],
+  "requiredPermissions": [
+    "bluetooth",
+    "location",
+    "notificationAccess:android"
+  ],
+  "supportedFeatures": [
+    "gpsSpeed",
+    "clock",
+    "weather",
+    "mediaInfo",
+    "mediaControl:android",
+    "notificationSummary:android",
+    "tripStats",
+    "wifiStandalone",
+    "lanRemote",
+    "displaySettings",
+    "diagnostics"
+  ],
+  "communicationProtocols": [
+    {
+      "transport": "ble",
+      "name": "orbitdrive-ble",
+      "version": 1,
+      "purpose": "Pairing (LE Secure Connections, passkey), live data, settings"
+    },
+    {
+      "transport": "lan",
+      "name": "orbitdrive-lan",
+      "version": 1,
+      "purpose": "Remote control on the local network (HMAC challenge-response)"
+    }
+  ],
+  "configurationSchema": {
+    "brightness": {
+      "type": "integer",
+      "min": 5,
+      "max": 100
+    },
+    "theme": {
+      "type": "integer",
+      "min": 0,
+      "max": 2
+    },
+    "unit": {
+      "type": "string",
+      "allowed": [
+        "kmh",
+        "mph"
+      ]
+    },
+    "clock24": {
+      "type": "boolean"
+    }
+  },
+  "commands": [
+    {
+      "name": "NEXT_SCREEN"
+    },
+    {
+      "name": "PREVIOUS_SCREEN"
+    },
+    {
+      "name": "SET_BRIGHTNESS",
+      "params": [
+        {
+          "name": "val",
+          "type": "integer",
+          "min": 5,
+          "max": 100
+        }
+      ]
+    },
+    {
+      "name": "SET_THEME",
+      "params": [
+        {
+          "name": "val",
+          "type": "integer",
+          "min": 0,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "name": "SET_SPEED_UNIT",
+      "params": [
+        {
+          "name": "val",
+          "type": "integer",
+          "min": 0,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "name": "SET_CLOCK_FORMAT",
+      "params": [
+        {
+          "name": "val",
+          "type": "integer",
+          "min": 0,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "name": "SET_NOTIF_PREVIEW",
+      "params": [
+        {
+          "name": "val",
+          "type": "integer",
+          "min": 0,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "name": "CLEAR_NOTIFICATIONS"
+    },
+    {
+      "name": "REQUEST_STATUS"
+    },
+    {
+      "name": "PING"
+    },
+    {
+      "name": "WIFI_SCAN"
+    },
+    {
+      "name": "SYNC_NOW"
+    },
+    {
+      "name": "STANDBY"
+    },
+    {
+      "name": "IDENTIFY"
+    },
+    {
+      "name": "SHOW_SCREEN",
+      "params": [
+        {
+          "name": "val",
+          "type": "integer",
+          "min": 0,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "name": "TIMER_START",
+      "params": [
+        {
+          "name": "val",
+          "type": "integer",
+          "min": 1,
+          "max": 35999
+        }
+      ]
+    },
+    {
+      "name": "TIMER_CANCEL"
+    }
+  ],
+  "hardwareNotes": [
+    "Protocol and app unit-tested; not yet validated on physical hardware (DEVOARC-ORBITDRIVE-V1/docs/21_KNOWN_LIMITATIONS.md).",
+    "Notification and media forwarding are Android-only (iOS restricts access)."
+  ],
+  "releaseStatus": "TESTING",
+  "releaseNotes": "Module icon and accent colour, published from the DevoArc modules repository.",
+  "accentColor": "#1CC6B4",
+  "publisher": "DevoArc"
+}
