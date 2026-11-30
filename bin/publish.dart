@@ -1,3 +1,5 @@
+// Copyright (c) 2026 DevoArc. All rights reserved.
+// Proprietary and confidential. See LICENSE. Copying or commercial use without permission is prohibited.
 // Builds and signs catalog.json from modules/<moduleId>/manifest.json (+ optional icon.png).
 //
 //   DEVOARC_SIGNING_KEY_FILE=~/.devoarc/module_signing.key \

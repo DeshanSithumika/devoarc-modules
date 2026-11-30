@@ -67,3 +67,9 @@ The app downloads `catalog.json` anonymously, so this repo (or at least the publ
 **public**. Never put a GitHub token in the app. To keep the source private, publish `catalog.json` and the icons
 as assets of a public Release or on the DevoArc platform/CDN, and point `DEVOARC_MODULES_URL` there.
 The app accepts any HTTPS URL.
+
+## Licence
+
+**Proprietary. All rights reserved.** See [LICENSE](LICENSE). This repository is public only so that
+DevoArc apps can download the catalogue. You may not copy, modify, redistribute or use it, or any
+part of it, for any commercial purpose without written permission from DevoArc.

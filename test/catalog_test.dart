@@ -1,3 +1,5 @@
+// Copyright (c) 2026 DevoArc. All rights reserved.
+// Proprietary and confidential. See LICENSE. Copying or commercial use without permission is prohibited.
 import 'package:cryptography/cryptography.dart';
 import 'package:devoarc_modules/catalog.dart';
 import 'package:test/test.dart';

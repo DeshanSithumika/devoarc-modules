@@ -1,3 +1,5 @@
+// Copyright (c) 2026 DevoArc. All rights reserved.
+// Proprietary and confidential. See LICENSE. Copying or commercial use without permission is prohibited.
 // Verifies catalog.json exactly as the app will: schema, checksums, signatures with
 // keys/public_key.txt, icon hashes, and that it is up to date with modules/. Used by CI.
 //   dart run bin/verify.dart

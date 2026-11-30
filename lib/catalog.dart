@@ -1,3 +1,5 @@
+// Copyright (c) 2026 DevoArc. All rights reserved.
+// Proprietary and confidential. See LICENSE. Copying or commercial use without permission is prohibited.
 /// Catalogue sealing, signing and verification.
 ///
 /// MUST stay byte-for-byte compatible with the app:

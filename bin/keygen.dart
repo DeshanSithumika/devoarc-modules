@@ -1,3 +1,5 @@
+// Copyright (c) 2026 DevoArc. All rights reserved.
+// Proprietary and confidential. See LICENSE. Copying or commercial use without permission is prohibited.
 // Creates the Ed25519 key pair that signs the module catalogue. Run ONCE.
 //   dart run bin/keygen.dart [path-for-private-key]   (default: ~/.devoarc/module_signing.key)
 //

@@ -1,0 +1,49 @@
+DevoArc Proprietary License
+Copyright (c) 2026 DevoArc. All rights reserved.
+
+This repository and everything in it, including module manifests, the module catalogue
+(catalog.json), icons, images, documentation, source code and tools (together, the "Materials"),
+are the confidential and proprietary property of DevoArc and are protected by copyright and other
+intellectual-property laws.
+
+1. NO LICENCE GRANTED
+   The Materials are made publicly visible only so that official DevoArc applications can download
+   the module catalogue. Visibility does not grant any licence. Except as stated in section 2, no
+   right or licence of any kind is granted, whether by implication, estoppel or otherwise.
+
+2. PERMITTED USE
+   Official DevoArc IoT Hub applications, as distributed by DevoArc, may download and use the
+   catalogue and its assets automatically, solely to provide DevoArc products and services to their
+   users. No other use is permitted without DevoArc's prior written permission.
+
+3. RESTRICTIONS
+   Without DevoArc's prior written permission, you may not, in whole or in part:
+   a) copy, reproduce, mirror or redistribute the Materials;
+   b) modify, adapt, translate or create derivative works from the Materials;
+   c) use the Materials for any commercial purpose, including in any product, service, application
+      or offering that is sold, licensed, rented, advertised or otherwise monetised;
+   d) use the Materials, or any part of them, to build, train or improve any product or service
+      (including machine-learning models) that competes with DevoArc;
+   e) sublicense, sell, lease or otherwise transfer the Materials;
+   f) remove, alter or obscure any copyright, trademark or proprietary notice;
+   g) use the DevoArc name, logos, product names or icons, which are trademarks of DevoArc.
+
+4. SIGNING KEYS
+   Catalogue entries are cryptographically signed by DevoArc. Publishing, signing or distributing
+   manifests that imitate DevoArc's, or attempting to circumvent the signature checks in DevoArc
+   applications, is prohibited.
+
+5. CONTRIBUTIONS
+   Any material submitted to this repository becomes the property of DevoArc, unless agreed
+   otherwise in writing.
+
+6. TERMINATION
+   Any use in breach of this licence ends any permission you may have had, immediately and without
+   notice. DevoArc reserves all rights and remedies available under applicable law.
+
+7. NO WARRANTY
+   THE MATERIALS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT
+   SHALL DEVOARC BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE MATERIALS OR
+   THEIR USE.
+
+For permission requests or commercial licensing, contact DevoArc.

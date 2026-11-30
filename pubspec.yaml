@@ -1,5 +1,5 @@
 name: devoarc_modules
-description: Publishing tools for the DevoArc IoT Hub module catalogue.
+description: Publishing tools for the DevoArc IoT Hub module catalogue. Proprietary, all rights reserved (see LICENSE).
 publish_to: none
 version: 1.0.0
 
