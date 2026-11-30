@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "publishedAt": "2026-11-30T06:33:00.570243Z",
+  "publishedAt": "2026-11-30T09:26:12.381562Z",
   "modules": [
     {
       "moduleId": "devoarc.bodycam",
@@ -69,10 +69,10 @@
       "releaseNotes": "Module icon and accent colour, published from the DevoArc modules repository.",
       "accentColor": "#F2A33A",
       "publisher": "DevoArc",
-      "iconUrl": "https://raw.githubusercontent.com/Deshan-i360/devoarc-modules/main/modules/devoarc.bodycam/icon.png",
+      "iconUrl": "https://raw.githubusercontent.com/DeshanSithumika/devoarc-modules/main/modules/devoarc.bodycam/icon.png",
       "iconSha256": "cedaa499ab97a4a77ed464469873c2906c51c168fd61ce9d3f3ba24f911c2f66",
-      "checksum": "sha256:3be9f56e072afaf2db13541c46b895b5ef29cec2a0a2fceb11da613f80d1f82b",
-      "signature": "neCvC2I3vb9tslK22Nr0p98dYQ0BilY9XulgDD0WUXkarOIco6vTgdGQCDlh2DQkq7/nAg4HNFv4IlBkpgjtBw=="
+      "checksum": "sha256:269fe2afa651c0c82c8781c517ea8aadc14a8f48067e8ca30f1e60ca4dd4ed36",
+      "signature": "lDEalik2OUBtEm4cedYRZ7+ZywArNyta1MQgtwv6zwauoJ123ccZNfuIAKDA5FXjzpL+8GfE5sjMuSl0Hj3KDw=="
     },
     {
       "moduleId": "devoarc.orbitdrive",
@@ -263,10 +263,10 @@
       "releaseNotes": "Module icon and accent colour, published from the DevoArc modules repository.",
       "accentColor": "#1CC6B4",
       "publisher": "DevoArc",
-      "iconUrl": "https://raw.githubusercontent.com/Deshan-i360/devoarc-modules/main/modules/devoarc.orbitdrive/icon.png",
+      "iconUrl": "https://raw.githubusercontent.com/DeshanSithumika/devoarc-modules/main/modules/devoarc.orbitdrive/icon.png",
       "iconSha256": "e789f022b94aedc5fa11aef92a3af1b8029c7d25be9b2c145acac4843e9b8e2a",
-      "checksum": "sha256:63100c75d64eacf1360f022c5d229202c0f517bbf9d0c3b98e1ed0841a2d7902",
-      "signature": "jq+QyZ9k8z243iu95KaHS/nYPM1uAXrwKEHTk9DgRXjGG7QX8CXilg7Fe/iCsg7yvthnLZVBGXY/GHIShOC8DQ=="
+      "checksum": "sha256:b288695b9d13c60d65610144f78e28dcd3a1875dc3ffe976edf358132e7fd002",
+      "signature": "N/GrYNjIpJHhhcc3LOCjVUGBTKBfLDd8DLkDZp2IONoNS58IRY7FL1uWGV2tBRMfSjIOQ4h7+1l28Wm2h/tRCw=="
     }
   ]
 }
