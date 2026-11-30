@@ -5,7 +5,7 @@
   "category": "Smart displays",
   "tagline": "Round dashboard display for speed, time, weather and media",
   "description": "A small desk/dashboard robot with a round display. The phone sends GPS speed, clock, weather, media and (Android) notification summaries over encrypted Bluetooth LE. Optional Wi-Fi mode adds stand-alone clock and weather and authenticated LAN remote control.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minimumCoreVersion": "1.0.0",
   "supportedPlatforms": [
     "android",
@@ -32,6 +32,10 @@
     "wifiStandalone",
     "lanRemote",
     "displaySettings",
+    "robotEyesFace",
+    "notificationPopup",
+    "callPopup",
+    "scrollingText",
     "diagnostics"
   ],
   "communicationProtocols": [
@@ -68,6 +72,32 @@
     },
     "clock24": {
       "type": "boolean"
+    },
+    "face": {
+      "type": "integer",
+      "min": 0,
+      "max": 2,
+      "labels": [
+        "Digital",
+        "Analog",
+        "Eyes"
+      ]
+    },
+    "popup": {
+      "type": "integer",
+      "min": 0,
+      "max": 3,
+      "description": "Pop-up card bitmask: 1 notifications, 2 incoming calls"
+    },
+    "popup_s": {
+      "type": "integer",
+      "min": 3,
+      "max": 30,
+      "description": "Notification pop-up duration in seconds"
+    },
+    "scroll": {
+      "type": "boolean",
+      "description": "Scroll long text across the display instead of truncating it"
     }
   },
   "commands": [
@@ -184,7 +214,7 @@
     "Notification and media forwarding are Android-only (iOS restricts access)."
   ],
   "releaseStatus": "TESTING",
-  "releaseNotes": "Module icon and accent colour, published from the DevoArc modules repository.",
+  "releaseNotes": "Animated robot-eyes clock face, notification and incoming-call pop-ups on the display, and scrolling text for long titles, names and messages. All configurable in Settings (needs the matching OrbitDrive firmware).",
   "accentColor": "#1CC6B4",
   "publisher": "DevoArc"
 }
