@@ -1,7 +1,97 @@
 {
   "schemaVersion": 1,
-  "publishedAt": "2026-11-30T10:36:46.553794Z",
+  "publishedAt": "2026-12-08T18:15:46.796174Z",
   "modules": [
+    {
+      "moduleId": "devoarc.bionic_butterfly",
+      "productId": "devoarc-bionic-butterfly",
+      "name": "Bionic Butterfly",
+      "category": "Flying",
+      "tagline": "Fly the robotic butterfly from your phone",
+      "description": "A flapping-wing robotic butterfly (ESP32-C3, two SG90 wing servos). Fly it from the phone over Bluetooth LE: throttle sets the flap rate, a joystick steers and pitches, plus arm, glide and stop. Its nRF24 two-joystick radio remote still works and always takes priority when switched on.",
+      "version": "0.2.0",
+      "minimumCoreVersion": "1.0.0",
+      "supportedPlatforms": [
+        "android",
+        "ios"
+      ],
+      "supportedDeviceModels": [
+        "ESP32-C3 SuperMini + nRF24L01+"
+      ],
+      "requiredPermissions": [
+        "bluetooth"
+      ],
+      "supportedFeatures": [
+        "bleFlightControl",
+        "armDisarm",
+        "glideMode",
+        "emergencyStop",
+        "batteryTelemetry",
+        "flightState",
+        "remoteOverride",
+        "linkFailsafe"
+      ],
+      "communicationProtocols": [
+        {
+          "transport": "ble",
+          "name": "butterfly-ble",
+          "version": 1,
+          "purpose": "Flight control frames at 25 Hz and status notifications at 5 Hz"
+        }
+      ],
+      "configurationSchema": {},
+      "commands": [
+        {
+          "name": "CONTROL",
+          "description": "Streamed every 40 ms while the control screen is open",
+          "params": [
+            {
+              "name": "throttle",
+              "type": "integer",
+              "min": 0,
+              "max": 255
+            },
+            {
+              "name": "steer",
+              "type": "integer",
+              "min": -127,
+              "max": 127
+            },
+            {
+              "name": "pitch",
+              "type": "integer",
+              "min": -127,
+              "max": 127
+            },
+            {
+              "name": "armed",
+              "type": "boolean"
+            },
+            {
+              "name": "glide",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "STOP",
+          "description": "Throttle to zero and disarm"
+        }
+      ],
+      "hardwareNotes": [
+        "Needs butterfly firmware with phone control (DevoArc-Bionic-Butterfly/firmware/butterfly, Bluetooth name \"DevoArc Butterfly XXXX\").",
+        "Failsafe: without phone frames for 0.4 s the wings glide; after 2.5 s they switch off. Arming is accepted only at zero throttle.",
+        "Bench-tested only; not yet flown."
+      ],
+      "releaseStatus": "TESTING",
+      "releaseNotes": "Phone control over Bluetooth: throttle, steer and pitch joystick, arm, glide and stop, with live flight state, battery and remote-override status.",
+      "accentColor": "#B07CF2",
+      "publisher": "DevoArc",
+      "iconUrl": "https://raw.githubusercontent.com/DeshanSithumika/devoarc-modules/main/modules/devoarc.bionic_butterfly/icon.png",
+      "iconSha256": "0ef17cbdb6ddeab663d1b15b216a60f3308c4673599321121b689f3fe0d874d5",
+      "checksum": "sha256:cd2e73c62d2cefb96638bc2a0b3c06e427c23620988adee2f3b685fe37d91c7d",
+      "signature": "azmaNaTjxztdktgrEroD/UTz6Xz18kCkjQfw03qdG85/MLftgyXYpse/I6u1bmC31pv254YQOFtsORlfVPoGDg=="
+    },
     {
       "moduleId": "devoarc.bodycam",
       "productId": "devoarc-bodycam-v1",
