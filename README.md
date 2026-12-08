@@ -4,13 +4,16 @@ The DevoArc IoT Hub app downloads its module list from this repository. Push a c
 every installed app picks it up on next launch or pull-to-refresh in **Explore**, with no app update.
 
 **What can be published here:** a module's manifest, i.e. name, description, version, icon, accent
-colour, supported device models, permissions, features, command definitions with value ranges,
-hardware notes, release notes, and release status (`DRAFT` → `TESTING` → `RELEASED` → `DEPRECATED`).
+colour, supported device models, permissions, features, hardware notes, release notes, release status
+(`DRAFT` → `TESTING` → `RELEASED` → `DEPRECATED`), and for **declarative modules** a `runtime`
+section that describes the device as data: how to find it over Bluetooth, the bytes to send and
+receive, and its control screen. The app builds pairing, link and screen from it, so **a declarative
+module needs no app update**. Format: [docs/MODULE_FORMAT.md](docs/MODULE_FORMAT.md); example:
+the Bionic Butterfly.
 
-**What cannot:** code. A manifest can only switch on or configure a module whose code already ships in
-the app (`lib/device_modules/registry.dart` in `devoarc-iot-hub`). A brand-new product needs an app
-update first; after that its manifest can be published here. App Store and Play rules forbid
-downloading executable code, and it would be a security hole.
+**What cannot:** code. App Store and Play rules forbid downloading executable code, and it would be a
+security hole. Products that need more than the declarative format offers (OrbitDrive, BodyCam)
+ship their code in the app (`lib/device_modules/registry.dart` in `devoarc-iot-hub`).
 
 ## How the app trusts this repo
 
@@ -32,6 +35,7 @@ the private key.
 ```
 modules/<moduleId>/manifest.json   source manifest (you edit this)
 modules/<moduleId>/icon.png        optional, square PNG ≤ 512 KB (512×512 recommended)
+docs/MODULE_FORMAT.md              declarative module format (the "runtime" section)
 catalog.json                       generated, signed: what the app downloads
 keys/public_key.txt                public key (built into the app)
 bin/  keygen.dart · publish.dart · verify.dart
@@ -42,6 +46,8 @@ bin/  keygen.dart · publish.dart · verify.dart
 ```sh
 dart pub get
 # edit modules/<id>/manifest.json (bump "version"!) and/or icon.png
+# declarative module? check its runtime with the app's parser first:
+(cd ../devoarc-iot-hub && dart run tool/check_module.dart ../devoarc-modules/modules/<id>/manifest.json)
 DEVOARC_SIGNING_KEY_FILE=~/.devoarc/module_signing.key \
 DEVOARC_MODULES_BASE_URL=https://raw.githubusercontent.com/<owner>/devoarc-modules/main \
 dart run bin/publish.dart

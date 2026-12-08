@@ -5,7 +5,7 @@
   "category": "Flying",
   "tagline": "Fly the robotic butterfly from your phone",
   "description": "A flapping-wing robotic butterfly (ESP32-C3, two SG90 wing servos). Fly it from the phone over Bluetooth LE: throttle sets the flap rate, a joystick steers and pitches, plus arm, glide and stop. Its nRF24 two-joystick radio remote still works and always takes priority when switched on.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "minimumCoreVersion": "1.0.0",
   "supportedPlatforms": [
     "android",
@@ -36,51 +36,308 @@
     }
   ],
   "configurationSchema": {},
-  "commands": [
-    {
-      "name": "CONTROL",
-      "description": "Streamed every 40 ms while the control screen is open",
-      "params": [
-        {
-          "name": "throttle",
-          "type": "integer",
-          "min": 0,
-          "max": 255
-        },
-        {
-          "name": "steer",
-          "type": "integer",
-          "min": -127,
-          "max": 127
-        },
-        {
-          "name": "pitch",
-          "type": "integer",
-          "min": -127,
-          "max": 127
-        },
-        {
-          "name": "armed",
-          "type": "boolean"
-        },
-        {
-          "name": "glide",
-          "type": "boolean"
-        }
-      ]
-    },
-    {
-      "name": "STOP",
-      "description": "Throttle to zero and disarm"
-    }
-  ],
+  "commands": [],
   "hardwareNotes": [
     "Needs butterfly firmware with phone control (DevoArc-Bionic-Butterfly/firmware/butterfly, Bluetooth name \"DevoArc Butterfly XXXX\").",
     "Failsafe: without phone frames for 0.4 s the wings glide; after 2.5 s they switch off. Arming is accepted only at zero throttle.",
     "Bench-tested only; not yet flown."
   ],
   "releaseStatus": "TESTING",
-  "releaseNotes": "Phone control over Bluetooth: throttle, steer and pitch joystick, arm, glide and stop, with live flight state, battery and remote-override status.",
+  "releaseNotes": "Now a declarative module: the app builds its pairing and flight screen from this definition, with no butterfly code in the app. Same controls as 0.2.0: throttle, steer/pitch joystick, arm, glide and stop, with live flight state, battery and remote-override status.",
   "accentColor": "#B07CF2",
-  "publisher": "DevoArc"
+  "publisher": "DevoArc",
+  "runtime": {
+    "kind": "declarative",
+    "specVersion": 1,
+    "icon": "flutter_dash",
+    "transport": {
+      "type": "ble",
+      "service": "6f1a0001-7b8e-4d3c-9a51-b7e1f1a5b001",
+      "namePrefix": "DevoArc Butterfly"
+    },
+    "state": {
+      "throttle": {
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0
+      },
+      "steer": {
+        "type": "number",
+        "min": -1,
+        "max": 1,
+        "default": 0
+      },
+      "pitch": {
+        "type": "number",
+        "min": -1,
+        "max": 1,
+        "default": 0
+      },
+      "armed": {
+        "type": "bool",
+        "default": false
+      },
+      "glide": {
+        "type": "bool",
+        "default": false
+      }
+    },
+    "outputs": [
+      {
+        "characteristic": "6f1a0002-7b8e-4d3c-9a51-b7e1f1a5b001",
+        "periodMs": 40,
+        "fields": [
+          {
+            "type": "u8",
+            "const": 183
+          },
+          {
+            "type": "u8",
+            "value": "throttle",
+            "scale": 255
+          },
+          {
+            "type": "i8",
+            "value": "steer",
+            "scale": 127
+          },
+          {
+            "type": "i8",
+            "value": "pitch",
+            "scale": 127
+          },
+          {
+            "type": "bits",
+            "bits": [
+              {
+                "value": "armed",
+                "bit": 0
+              },
+              {
+                "value": "glide",
+                "bit": 1
+              }
+            ]
+          },
+          {
+            "type": "u8",
+            "counter": true
+          }
+        ]
+      }
+    ],
+    "inputs": [
+      {
+        "characteristic": "6f1a0003-7b8e-4d3c-9a51-b7e1f1a5b001",
+        "notify": true,
+        "read": true,
+        "match": [
+          {
+            "offset": 0,
+            "type": "u8",
+            "equals": 183
+          }
+        ],
+        "fields": [
+          {
+            "name": "version",
+            "offset": 1,
+            "type": "u8"
+          },
+          {
+            "name": "batteryMv",
+            "offset": 2,
+            "type": "u16le"
+          },
+          {
+            "name": "flightState",
+            "offset": 4,
+            "type": "u8",
+            "labels": [
+              "Disarmed",
+              "Flapping",
+              "Gliding",
+              "Signal lost: gliding",
+              "Signal lost: wings off",
+              "Low battery"
+            ]
+          },
+          {
+            "name": "source",
+            "offset": 5,
+            "type": "u8",
+            "labels": [
+              "Nobody",
+              "Remote",
+              "Phone"
+            ]
+          },
+          {
+            "name": "flags",
+            "offset": 6,
+            "type": "u8"
+          }
+        ]
+      }
+    ],
+    "pairing": {
+      "instructions": "Switch the butterfly on. Its blue light blinks slowly while it waits for a controller.",
+      "require": [
+        {
+          "when": "version == 1",
+          "message": "This butterfly's firmware speaks a different protocol. Update the butterfly firmware."
+        }
+      ]
+    },
+    "onReconnect": [
+      {
+        "ifLostMs": 2500,
+        "set": {
+          "armed": false
+        }
+      }
+    ],
+    "screen": [
+      {
+        "type": "status",
+        "items": [
+          {
+            "type": "pill",
+            "text": "{flightStateLabel}",
+            "visible": "has(flightState)",
+            "tone": "choose(flightState, 'muted', 'ok', 'ok', 'warn', 'error', 'warn')"
+          },
+          {
+            "type": "pill",
+            "text": "{source == 1 ? 'Remote in control' : 'Phone in control'}",
+            "visible": "has(source) && source != 0",
+            "tone": "source == 1 ? 'info' : 'accent'"
+          }
+        ]
+      },
+      {
+        "type": "banner",
+        "visible": "source == 1",
+        "icon": "settings_remote",
+        "tone": "'info'",
+        "text": "The radio remote has priority. Switch it off to fly with the phone."
+      },
+      {
+        "type": "banner",
+        "visible": "flightState == 5",
+        "icon": "battery_alert",
+        "tone": "'error'",
+        "text": "Battery low: the butterfly is gliding down. Land and charge it."
+      },
+      {
+        "type": "card",
+        "children": [
+          {
+            "type": "row",
+            "expand": false,
+            "children": [
+              {
+                "type": "slider",
+                "bind": "throttle",
+                "vertical": true,
+                "label": "THROTTLE",
+                "display": "{round(throttle * 100)}%",
+                "enabled": "source != 1"
+              },
+              {
+                "type": "joystick",
+                "x": "steer",
+                "y": "pitch",
+                "label": "STEER · PITCH",
+                "size": 190,
+                "enabled": "source != 1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "button",
+            "style": "filled",
+            "haptic": "medium",
+            "label": "{armed ? 'Armed' : (round(throttle * 255) > 0 ? 'Throttle to 0' : 'Arm')}",
+            "icon": "armed ? 'lock_open' : 'lock'",
+            "highlight": "armed",
+            "enabled": "source != 1 && (armed || round(throttle * 255) == 0)",
+            "actions": [
+              {
+                "set": "armed",
+                "to": "!armed"
+              },
+              {
+                "set": "glide",
+                "to": "false"
+              }
+            ]
+          },
+          {
+            "type": "button",
+            "style": "outlined",
+            "label": "{glide ? 'Gliding' : 'Glide'}",
+            "icon": "glide ? 'flight' : 'flight_takeoff'",
+            "enabled": "source != 1 && armed",
+            "actions": [
+              {
+                "set": "glide",
+                "to": "!glide"
+              }
+            ]
+          },
+          {
+            "type": "button",
+            "style": "danger",
+            "haptic": "heavy",
+            "label": "Stop",
+            "icon": "'stop'",
+            "actions": [
+              {
+                "set": "throttle",
+                "to": "0"
+              },
+              {
+                "set": "armed",
+                "to": "false"
+              },
+              {
+                "set": "glide",
+                "to": "false"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "stat",
+            "icon": "battery_std",
+            "value": "{has(batteryMv) && batteryMv >= 2500 ? fixed(batteryMv / 1000, 2) + ' V' : '–'}",
+            "label": "{has(batteryMv) && batteryMv >= 2500 ? 'Battery ' + clamp(round((batteryMv - 3300) / 9), 0, 100) + '%' : 'Battery'}"
+          },
+          {
+            "type": "stat",
+            "icon": "settings_remote",
+            "label": "Radio remote",
+            "value": "{!has(flags) ? '–' : (bit(flags, 0) ? (bit(flags, 1) ? 'Linked' : 'Ready') : 'Missing')}",
+            "tone": "has(flags) && !bit(flags, 0) ? 'warn' : ''"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "style": "small",
+        "text": "Arm only with the throttle at zero. If the phone loses the butterfly it glides, then switches its wings off after 2.5 seconds."
+      }
+    ]
+  }
 }

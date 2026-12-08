@@ -106,6 +106,16 @@ List<String> validate(Map<String, Object?> m) {
       }
     }
   }
+  final runtime = m['runtime'];
+  if (runtime != null) {
+    // Shape only: the full check (widgets, frames, expressions) is the app's own parser, run with
+    // `dart run tool/check_module.dart <manifest>` in devoarc-iot-hub before publishing.
+    if (runtime is! Map || runtime['kind'] != 'declarative' || runtime['specVersion'] is! int) {
+      e.add('runtime: object with "kind": "declarative" and an integer "specVersion"');
+    } else if (runtime['transport'] is! Map || runtime['screen'] is! List) {
+      e.add('runtime: needs "transport" and "screen"');
+    }
+  }
   final cmds = m['commands'];
   if (cmds != null) {
     if (cmds is! List) {

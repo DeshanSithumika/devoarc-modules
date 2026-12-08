@@ -1,0 +1,178 @@
+# Declarative module format (specVersion 1)
+
+A **declarative module** describes a device as data in its manifest's `runtime` section. The
+DevoArc IoT Hub app reads that section and builds the module's pairing flow, Bluetooth link and
+control screen itself. Publishing one needs **no app update**: push the manifest here and every
+installed app can install it.
+
+Modules with deep integrations (OrbitDrive, BodyCam) stay as code in the app. Everything a
+specVersion 1 module can do is listed below. A device that needs more (another transport, a new
+kind of widget) needs that capability added to the app once; every later module can then use it.
+
+Reference module: [`modules/devoarc.bionic_butterfly/manifest.json`](../modules/devoarc.bionic_butterfly/manifest.json).
+
+## Workflow
+
+```sh
+# 1. write modules/<id>/manifest.json (normal manifest fields + "runtime"), optional icon.png
+# 2. check it with the app's own parser (catches typos, unknown names, bad frames):
+(cd ../devoarc-iot-hub && dart run tool/check_module.dart ../devoarc-modules/modules/<id>/manifest.json)
+# 3. sign, verify, push: see README "Publish a change"
+```
+
+Start new modules as `"releaseStatus": "TESTING"`: only development builds show them.
+
+## Shape
+
+```json
+"runtime": {
+  "kind": "declarative",
+  "specVersion": 1,
+  "icon": "flutter_dash",
+  "transport":   { … how to find and connect … },
+  "state":       { … values the controls change … },
+  "outputs":     [ … frames the phone sends … ],
+  "inputs":      [ … frames the device sends … ],
+  "pairing":     { … instructions and checks … },
+  "onReconnect": [ … rules after a drop-out … ],
+  "screen":      [ … widgets … ]
+}
+```
+
+Unknown properties are rejected, so a typo fails the check instead of being silently ignored.
+An app that only knows an older `specVersion` shows the module as "needs a newer version of the app".
+
+## transport
+
+| Property | Meaning |
+|---|---|
+| `type` | `"ble"` (the only transport in specVersion 1) |
+| `service` | 128-bit GATT service UUID. The device must advertise it; the app scans for it |
+| `namePrefix` | Only devices whose advertised name starts with this are offered during pairing |
+| `connectTimeoutMs` | Optional, default 12000 |
+| `reconnectDelayMs` | Optional, default 2000. The app retries forever while the screen is open |
+
+## state
+
+Named values the controls change and output frames send. Names: letters, digits, `_`.
+
+```json
+"state": {
+  "throttle": { "type": "number", "min": 0, "max": 1, "default": 0 },
+  "armed":    { "type": "bool", "default": false }
+}
+```
+
+`type` is `number`, `bool` or `text`. Numbers are always kept within `min`/`max`.
+
+## outputs: frames the phone writes
+
+```json
+{ "characteristic": "<uuid>", "periodMs": 40, "withResponse": false, "fields": [ … ] }
+```
+
+With `periodMs` (20–10000) the frame is written continuously while connected (good for control
+links with a failsafe). Without it, the frame is written once on connect and whenever state changes.
+
+Each field is one of:
+
+| Field | Bytes |
+|---|---|
+| `{ "type": "u8", "const": 183 }` | a fixed value (magic byte, command id) |
+| `{ "type": "u8", "value": "throttle", "scale": 255 }` | an expression × `scale`, rounded, clamped to the type |
+| `{ "type": "u8", "counter": true }` | a sequence number, wraps around |
+| `{ "type": "bits", "bits": [ { "value": "armed", "bit": 0 } ] }` | booleans packed into one byte |
+
+Types: `u8 i8 u16le i16le u16be i16be u32le i32le`.
+
+## inputs: frames the device sends
+
+```json
+{
+  "characteristic": "<uuid>", "notify": true, "read": true,
+  "match":  [ { "offset": 0, "type": "u8", "equals": 183 } ],
+  "fields": [
+    { "name": "batteryMv",   "offset": 2, "type": "u16le" },
+    { "name": "flightState", "offset": 4, "type": "u8", "labels": ["Disarmed", "Flapping"] }
+  ]
+}
+```
+
+`notify` (default true) subscribes; `read` reads once on connect. Frames that are too short or fail
+a `match` are ignored. Each field becomes a name for expressions; a field with `labels` also gives
+`<name>Label` (the label at that index). Before the first frame a field is `null` (`has(name)` is false).
+
+## Expressions and text
+
+Conditions, values and icons are **expressions**. Text properties are **templates**: plain text
+with `{expression}` parts, e.g. `"Battery {round(pct)}%"` (`{{` and `}}` for literal braces).
+
+| | |
+|---|---|
+| Values | `12` `0.5` `"text"` `'text'` `true` `false` `null` |
+| Names | state variables, input fields, `<field>Label`, `link.connected`, `link.status` |
+| Operators | `!` `-` `*` `/` `%` `+` `-` `<` `<=` `>` `>=` `==` `!=` `&&` `\|\|` `c ? a : b`; `+` also joins text |
+| Functions | `bit(x, n)` `min(a, b)` `max(a, b)` `clamp(x, lo, hi)` `round(x)` `floor(x)` `abs(x)` `fixed(x, digits)` `choose(i, a, b, …)` `has(name)` |
+
+Expressions cannot loop or change anything; division by zero gives 0. Using a name that is not
+defined fails the check.
+
+## pairing
+
+```json
+"pairing": {
+  "instructions": "Switch the butterfly on…",
+  "require": [ { "when": "version == 1", "message": "Update the butterfly firmware." } ]
+}
+```
+
+During pairing the app connects once, decodes the first input frame and checks every `require`.
+
+## onReconnect
+
+```json
+"onReconnect": [ { "ifLostMs": 2500, "set": { "armed": false } } ]
+```
+
+Applied when the link comes back after being down at least `ifLostMs`. Use it to mirror the
+device's own failsafe, so the app never re-sends a stale command.
+
+## screen: widgets
+
+Every widget accepts `"visible": <expression>`. Controls are disabled automatically while the
+device is not connected, and also when their `enabled` expression is false. A connection status
+pill is always shown at the top.
+
+| Widget | Properties |
+|---|---|
+| `status` | `items`: list of `pill` |
+| `pill` | `text`, `tone`, `icon` |
+| `banner` | `text`, `tone`, `icon` |
+| `text` | `text`, `style`: `body` (default), `title`, `small`, `label` |
+| `stat` | `value`, `label`, `icon`, `tone` |
+| `card` / `column` | `children` |
+| `row` | `children`; `"expand": false` spreads them instead of sharing the width equally |
+| `slider` | `bind` (number state), `label`, `display` (text beside it), `vertical`, `enabled` |
+| `joystick` | `x`, `y` (number states; return to their default on release), `label`, `size`, `enabled` |
+| `toggle` | `bind` (bool state), `label`, `enabled` |
+| `button` | `label`, `icon` (expression), `style`: `filled`/`outlined`/`danger`, `highlight`, `enabled`, `haptic`: `light`/`medium`/`heavy`, `actions` |
+| `spacer` | `size` |
+
+`tone` is an expression giving `"ok"`, `"warn"`, `"error"`, `"info"`, `"muted"` or `"accent"`.
+
+Button `actions` set state: `[{ "set": "armed", "to": "!armed" }, { "set": "glide", "to": "false" }]`.
+All `to` expressions are evaluated first, then applied together.
+
+Icons: `air arrow_back arrow_downward arrow_forward arrow_upward battery_alert battery_full
+battery_std bluetooth bolt camera check_circle dark_mode directions_car eco emergency error explore
+favorite flight flight_land flight_takeoff flutter_dash gps_fixed home info light_mode lightbulb lock
+lock_open mic music_note notifications pause play_arrow power_settings_new refresh rotate_left
+rotate_right sensors settings settings_remote speed star stop thermostat timer toys tune videocam
+volume_off volume_up warning water_drop wifi`.
+
+## Safety
+
+The app stops sending when its screen closes or the app goes to the background. **Put the
+safety-critical rules in the firmware** (failsafe on lost frames, arm only at zero throttle, range
+limits); the module's screen rules are a convenience on top. Manifests are signed, so only DevoArc
+can publish a module the app will run.
