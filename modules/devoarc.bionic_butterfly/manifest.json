@@ -4,8 +4,8 @@
   "name": "Bionic Butterfly",
   "category": "Flying",
   "tagline": "Fly the robotic butterfly from your phone",
-  "description": "A flapping-wing robotic butterfly (ESP32-C3, two SG90 wing servos). Fly it from the phone over Bluetooth LE: throttle sets the flap rate, a joystick steers and pitches, plus arm, glide and stop. Its nRF24 two-joystick radio remote still works and always takes priority when switched on.",
-  "version": "0.3.0",
+  "description": "A flapping-wing robotic butterfly (ESP32-C3, two wing servos: SG90 for bench tests; flying needs fast digital servos on a 2S battery). Fly it from the phone over Bluetooth LE: throttle sets the flap rate, a joystick steers and pitches, plus arm, glide and stop. Its nRF24 two-joystick radio remote still works and always takes priority when switched on.",
+  "version": "0.3.1",
   "minimumCoreVersion": "1.0.0",
   "supportedPlatforms": [
     "android",
@@ -39,11 +39,11 @@
   "commands": [],
   "hardwareNotes": [
     "Needs butterfly firmware with phone control (DevoArc-Bionic-Butterfly/firmware/butterfly, Bluetooth name \"DevoArc Butterfly XXXX\").",
-    "Failsafe: without phone frames for 0.4 s the wings glide; after 2.5 s they switch off. Arming is accepted only at zero throttle.",
+    "Failsafe: without phone frames for 0.4 s the wings glide; after 2.5 s they stop and return to centre. Arming is accepted only at zero throttle.",
     "Bench-tested only; not yet flown."
   ],
   "releaseStatus": "TESTING",
-  "releaseNotes": "Now a declarative module: the app builds its pairing and flight screen from this definition, with no butterfly code in the app. Same controls as 0.2.0: throttle, steer/pitch joystick, arm, glide and stop, with live flight state, battery and remote-override status.",
+  "releaseNotes": "Matches the new butterfly wing motion: lost signal now stops the wings and returns them to centre (no longer \"wings off\"), and the battery percentage works for 1S and 2S packs, reaching 0% at the butterfly's 3.5 V per cell cut-off. Controls and protocol are unchanged.",
   "accentColor": "#B07CF2",
   "publisher": "DevoArc",
   "runtime": {
@@ -159,7 +159,7 @@
               "Flapping",
               "Gliding",
               "Signal lost: gliding",
-              "Signal lost: wings off",
+              "Signal lost: wings stopped",
               "Low battery"
             ]
           },
@@ -322,7 +322,7 @@
             "type": "stat",
             "icon": "battery_std",
             "value": "{has(batteryMv) && batteryMv >= 2500 ? fixed(batteryMv / 1000, 2) + ' V' : '–'}",
-            "label": "{has(batteryMv) && batteryMv >= 2500 ? 'Battery ' + clamp(round((batteryMv - 3300) / 9), 0, 100) + '%' : 'Battery'}"
+            "label": "{has(batteryMv) && batteryMv >= 2500 ? 'Battery ' + clamp(round((batteryMv / (batteryMv > 4500 ? 2 : 1) - 3500) / 7), 0, 100) + '%' : 'Battery'}"
           },
           {
             "type": "stat",
@@ -336,7 +336,7 @@
       {
         "type": "text",
         "style": "small",
-        "text": "Arm only with the throttle at zero. If the phone loses the butterfly it glides, then switches its wings off after 2.5 seconds."
+        "text": "Arm only with the throttle at zero. If the phone loses the butterfly it glides, then stops the wings and returns them to centre after 2.5 seconds."
       }
     ]
   }
