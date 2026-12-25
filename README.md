@@ -37,6 +37,7 @@ modules/<moduleId>/manifest.json   source manifest (you edit this)
 modules/<moduleId>/icon.png        optional, square PNG ≤ 512 KB (512×512 recommended)
 docs/MODULE_FORMAT.md              declarative module format (the "runtime" section)
 catalog.json                       generated, signed: what the app downloads
+CHANGELOG.md                       dated log of catalogue changes
 keys/public_key.txt                public key (built into the app)
 bin/  keygen.dart · publish.dart · verify.dart
 ```

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "publishedAt": "2026-12-09T06:19:36.530698Z",
+  "publishedAt": "2026-12-25T13:01:29.491101Z",
   "modules": [
     {
       "moduleId": "devoarc.bionic_butterfly",
@@ -350,6 +350,362 @@
       "signature": "DQirZfW0Vc7e97gqyrG/NwVAtpQFi/zLk1lAxs8nXkJckr5pyHwdaeKMYwE6bJ9snHbR20V43NBMAkFka8DnCQ=="
     },
     {
+      "moduleId": "devoarc.bionic_butterfly_bldc",
+      "productId": "devoarc-bionic-butterfly-bldc",
+      "name": "Bionic Butterfly BLDC",
+      "category": "Flying",
+      "tagline": "Fly the brushless robotic butterfly from your phone",
+      "description": "A 500 mm flapping-wing robotic butterfly with no servos: each wing has its own brushless motor, gear train and crank (ESP32-C3, two 1S ESCs, angle sensor on each crank). Fly it from the phone over Bluetooth LE: throttle sets the flap rate, the joystick steers (one wing's downstroke is made faster than the other's) and trims pitch; Glide locks both wings at +5 degrees with the motors off. Its nRF24 two-joystick radio remote still works and always takes priority when switched on.",
+      "version": "0.1.0",
+      "minimumCoreVersion": "1.0.0",
+      "supportedPlatforms": [
+        "android",
+        "ios"
+      ],
+      "supportedDeviceModels": [
+        "ESP32-C3 SuperMini + 2 x 1S DShot ESC + 2 x AS5600 (+ optional nRF24L01+)"
+      ],
+      "requiredPermissions": [
+        "bluetooth"
+      ],
+      "supportedFeatures": [
+        "bleFlightControl",
+        "armDisarm",
+        "glideMode",
+        "emergencyStop",
+        "batteryTelemetry",
+        "flightState",
+        "remoteOverride",
+        "linkFailsafe",
+        "driveFaultReport"
+      ],
+      "communicationProtocols": [
+        {
+          "transport": "ble",
+          "name": "butterfly-ble",
+          "version": 1,
+          "purpose": "Same frames as the servo butterfly: flight control at 25 Hz, status notifications at 5 Hz. Service UUID ends in b002."
+        }
+      ],
+      "configurationSchema": {},
+      "commands": [],
+      "hardwareNotes": [
+        "Needs DevoArc-Bionic-Butterfly-BLDC firmware (firmware/butterfly_bldc, Bluetooth name \"DevoArc BB-BLDC-XXXX\").",
+        "Failsafe: without phone frames for 0.4 s both wings park at the glide position with the motors off; after 2.5 s everything switches off. Arming is accepted only at zero throttle.",
+        "If a wing cannot keep up (stall, stripped gear, ESC desync) both motors stop until you disarm.",
+        "Design stage: not yet built or flown."
+      ],
+      "releaseStatus": "TESTING",
+      "releaseNotes": "First release for the brushless butterfly: phone flight control, split-cycle steering, glide lock, battery and drive-fault status.",
+      "accentColor": "#F2A20C",
+      "publisher": "DevoArc",
+      "runtime": {
+        "kind": "declarative",
+        "specVersion": 1,
+        "icon": "flutter_dash",
+        "transport": {
+          "type": "ble",
+          "service": "6f1a0001-7b8e-4d3c-9a51-b7e1f1a5b002",
+          "namePrefix": "DevoArc BB-BLDC"
+        },
+        "state": {
+          "throttle": {
+            "type": "number",
+            "min": 0,
+            "max": 1,
+            "default": 0
+          },
+          "steer": {
+            "type": "number",
+            "min": -1,
+            "max": 1,
+            "default": 0
+          },
+          "pitch": {
+            "type": "number",
+            "min": -1,
+            "max": 1,
+            "default": 0
+          },
+          "armed": {
+            "type": "bool",
+            "default": false
+          },
+          "glide": {
+            "type": "bool",
+            "default": false
+          }
+        },
+        "outputs": [
+          {
+            "characteristic": "6f1a0002-7b8e-4d3c-9a51-b7e1f1a5b002",
+            "periodMs": 40,
+            "fields": [
+              {
+                "type": "u8",
+                "const": 183
+              },
+              {
+                "type": "u8",
+                "value": "throttle",
+                "scale": 255
+              },
+              {
+                "type": "i8",
+                "value": "steer",
+                "scale": 127
+              },
+              {
+                "type": "i8",
+                "value": "pitch",
+                "scale": 127
+              },
+              {
+                "type": "bits",
+                "bits": [
+                  {
+                    "value": "armed",
+                    "bit": 0
+                  },
+                  {
+                    "value": "glide",
+                    "bit": 1
+                  }
+                ]
+              },
+              {
+                "type": "u8",
+                "counter": true
+              }
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "characteristic": "6f1a0003-7b8e-4d3c-9a51-b7e1f1a5b002",
+            "notify": true,
+            "read": true,
+            "match": [
+              {
+                "offset": 0,
+                "type": "u8",
+                "equals": 183
+              }
+            ],
+            "fields": [
+              {
+                "name": "version",
+                "offset": 1,
+                "type": "u8"
+              },
+              {
+                "name": "batteryMv",
+                "offset": 2,
+                "type": "u16le"
+              },
+              {
+                "name": "flightState",
+                "offset": 4,
+                "type": "u8",
+                "labels": [
+                  "Disarmed",
+                  "Flapping",
+                  "Gliding (wings locked)",
+                  "Signal lost: gliding",
+                  "Motors off (signal lost or drive fault)",
+                  "Low battery"
+                ]
+              },
+              {
+                "name": "source",
+                "offset": 5,
+                "type": "u8",
+                "labels": [
+                  "Nobody",
+                  "Remote",
+                  "Phone"
+                ]
+              },
+              {
+                "name": "flags",
+                "offset": 6,
+                "type": "u8"
+              }
+            ]
+          }
+        ],
+        "pairing": {
+          "instructions": "Switch the butterfly on and keep it still with both wings at the bottom of their stroke. It appears as \"DevoArc BB-BLDC\".",
+          "require": [
+            {
+              "when": "version == 1",
+              "message": "This butterfly's firmware speaks a different protocol. Update the BLDC butterfly firmware."
+            }
+          ]
+        },
+        "onReconnect": [
+          {
+            "ifLostMs": 2500,
+            "set": {
+              "armed": false
+            }
+          }
+        ],
+        "screen": [
+          {
+            "type": "status",
+            "items": [
+              {
+                "type": "pill",
+                "text": "{flightStateLabel}",
+                "visible": "has(flightState)",
+                "tone": "choose(flightState, 'muted', 'ok', 'ok', 'warn', 'error', 'warn')"
+              },
+              {
+                "type": "pill",
+                "text": "{source == 1 ? 'Remote in control' : 'Phone in control'}",
+                "visible": "has(source) && source != 0",
+                "tone": "source == 1 ? 'info' : 'accent'"
+              }
+            ]
+          },
+          {
+            "type": "banner",
+            "visible": "source == 1",
+            "icon": "settings_remote",
+            "tone": "'info'",
+            "text": "The radio remote has priority. Switch it off to fly with the phone."
+          },
+          {
+            "type": "banner",
+            "visible": "flightState == 5",
+            "icon": "battery_alert",
+            "tone": "'error'",
+            "text": "Battery low: the wings are locked for gliding. Land and charge it."
+          },
+          {
+            "type": "banner",
+            "visible": "has(flags) && bit(flags, 2)",
+            "icon": "error",
+            "tone": "'error'",
+            "text": "Drive fault: a wing could not keep up, so both motors stopped. Disarm, check the gears and wings, then arm again."
+          },
+          {
+            "type": "card",
+            "children": [
+              {
+                "type": "row",
+                "expand": false,
+                "children": [
+                  {
+                    "type": "slider",
+                    "bind": "throttle",
+                    "vertical": true,
+                    "label": "THROTTLE",
+                    "display": "{round(throttle * 100)}%",
+                    "enabled": "source != 1"
+                  },
+                  {
+                    "type": "joystick",
+                    "x": "steer",
+                    "y": "pitch",
+                    "label": "STEER · PITCH",
+                    "size": 190,
+                    "enabled": "source != 1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "button",
+                "style": "filled",
+                "haptic": "medium",
+                "label": "{armed ? 'Armed' : (round(throttle * 255) > 0 ? 'Throttle to 0' : 'Arm')}",
+                "icon": "armed ? 'lock_open' : 'lock'",
+                "highlight": "armed",
+                "enabled": "source != 1 && (armed || round(throttle * 255) == 0)",
+                "actions": [
+                  {
+                    "set": "armed",
+                    "to": "!armed"
+                  },
+                  {
+                    "set": "glide",
+                    "to": "false"
+                  }
+                ]
+              },
+              {
+                "type": "button",
+                "style": "outlined",
+                "label": "{glide ? 'Gliding' : 'Glide'}",
+                "icon": "glide ? 'flight' : 'flight_takeoff'",
+                "enabled": "source != 1 && armed",
+                "actions": [
+                  {
+                    "set": "glide",
+                    "to": "!glide"
+                  }
+                ]
+              },
+              {
+                "type": "button",
+                "style": "danger",
+                "haptic": "heavy",
+                "label": "Stop",
+                "icon": "'stop'",
+                "actions": [
+                  {
+                    "set": "throttle",
+                    "to": "0"
+                  },
+                  {
+                    "set": "armed",
+                    "to": "false"
+                  },
+                  {
+                    "set": "glide",
+                    "to": "false"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "stat",
+                "icon": "battery_std",
+                "value": "{has(batteryMv) && batteryMv >= 2500 ? fixed(batteryMv / 1000, 2) + ' V' : '–'}",
+                "label": "{has(batteryMv) && batteryMv >= 2500 ? 'Battery ' + clamp(round((batteryMv - 3300) / 9), 0, 100) + '%' : 'Battery'}"
+              },
+              {
+                "type": "stat",
+                "icon": "settings_remote",
+                "label": "Radio remote",
+                "value": "{!has(flags) ? '–' : (bit(flags, 0) ? (bit(flags, 1) ? 'Linked' : 'Ready') : 'Missing')}",
+                "tone": "has(flags) && !bit(flags, 0) ? 'warn' : ''"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "style": "small",
+            "text": "Arm only with the throttle at zero. Glide locks both wings at +5 degrees with the motors off. If the phone loses the butterfly it glides, then switches everything off after 2.5 seconds."
+          }
+        ]
+      },
+      "iconUrl": "https://raw.githubusercontent.com/DeshanSithumika/devoarc-modules/main/modules/devoarc.bionic_butterfly_bldc/icon.png",
+      "iconSha256": "5d55bc7590f71ad15b8ac4819573c74ac07554911de477e7db5319329910c126",
+      "checksum": "sha256:cade5363ac740dc7ec3c4d9fb1b4ed2c71158f3924b2185ba5203dacdb0844d8",
+      "signature": "OoOPIhpQjFJKaObJ/ccmDZCamrvObDkk1QBWvpz1be8cqH211Y+jrMK+xenV8mwbOcrXg12uWg7HzZj6p4xMBA=="
+    },
+    {
       "moduleId": "devoarc.bodycam",
       "productId": "devoarc-bodycam-v1",
       "name": "BodyCam",
@@ -420,6 +776,639 @@
       "iconSha256": "cedaa499ab97a4a77ed464469873c2906c51c168fd61ce9d3f3ba24f911c2f66",
       "checksum": "sha256:269fe2afa651c0c82c8781c517ea8aadc14a8f48067e8ca30f1e60ca4dd4ed36",
       "signature": "lDEalik2OUBtEm4cedYRZ7+ZywArNyta1MQgtwv6zwauoJ123ccZNfuIAKDA5FXjzpL+8GfE5sjMuSl0Hj3KDw=="
+    },
+    {
+      "moduleId": "devoarc.companion",
+      "productId": "devoarc-companion-v1",
+      "name": "Companion",
+      "category": "Robots",
+      "tagline": "A desk robot with a face: moods, touch, voice and a clock",
+      "description": "A small desk companion robot with no motors (ESP32-S3 SuperMini). Its 1.3-inch OLED face shows moods, it reacts when you pat its head, pick it up or shake it, and it can show the time. From the phone you can set its mood, brightness and volume, put it to sleep, switch its microphone off, and send a hello, a chime or a find-me beep. Optionally it links over Wi-Fi to a Mac running the voice assistant service for spoken commands and replies.",
+      "version": "0.1.0",
+      "minimumCoreVersion": "1.0.0",
+      "supportedPlatforms": [
+        "android",
+        "ios"
+      ],
+      "supportedDeviceModels": [
+        "ESP32-S3 SuperMini + SH1106 1.3\" OLED"
+      ],
+      "requiredPermissions": [
+        "bluetooth"
+      ],
+      "supportedFeatures": [
+        "moodControl",
+        "touchReactions",
+        "motionReactions",
+        "sleepMode",
+        "micPrivacySwitch",
+        "clockFace",
+        "findMe",
+        "batteryTelemetry",
+        "macVoiceLink"
+      ],
+      "communicationProtocols": [
+        {
+          "transport": "ble",
+          "name": "companion-ble",
+          "version": 1,
+          "purpose": "Control frame on every change; status notifications at 2 Hz"
+        }
+      ],
+      "configurationSchema": {},
+      "commands": [],
+      "hardwareNotes": [
+        "Needs Companion firmware (DEVOARC-COMPANION-V1/firmware/companion, Bluetooth name \"DevoArc Companion XXXX\").",
+        "No motors: nothing on the robot moves, so there is no link failsafe to mirror.",
+        "The microphone sends audio only to the configured Mac, only when the phone's Mic switch, the Mac's mic switch and the robot being awake all allow it.",
+        "Firmware compiles and its logic passes host tests; not yet tested on real hardware."
+      ],
+      "releaseStatus": "TESTING",
+      "releaseNotes": "First version: moods, sleep, mic switch, clock face, hello/chime/find-me actions, brightness and volume, battery and link status.",
+      "accentColor": "#2BB3A3",
+      "publisher": "DevoArc",
+      "runtime": {
+        "kind": "declarative",
+        "specVersion": 1,
+        "icon": "toys",
+        "transport": {
+          "type": "ble",
+          "service": "7c0a0001-3d52-4f1e-b6a8-2e9d5c4a1c01",
+          "namePrefix": "DevoArc Companion"
+        },
+        "state": {
+          "mood": {
+            "type": "number",
+            "min": 0,
+            "max": 16,
+            "default": 0
+          },
+          "brightness": {
+            "type": "number",
+            "min": 0.05,
+            "max": 1,
+            "default": 0.7
+          },
+          "volume": {
+            "type": "number",
+            "min": 0,
+            "max": 1,
+            "default": 0.3
+          },
+          "sleep": {
+            "type": "bool",
+            "default": false
+          },
+          "mic": {
+            "type": "bool",
+            "default": true
+          },
+          "clock": {
+            "type": "bool",
+            "default": true
+          },
+          "act": {
+            "type": "number",
+            "min": 0,
+            "max": 4,
+            "default": 0
+          },
+          "actSeq": {
+            "type": "number",
+            "min": 0,
+            "max": 255,
+            "default": 0
+          }
+        },
+        "outputs": [
+          {
+            "characteristic": "7c0a0002-3d52-4f1e-b6a8-2e9d5c4a1c01",
+            "withResponse": true,
+            "fields": [
+              {
+                "type": "u8",
+                "const": 199
+              },
+              {
+                "type": "u8",
+                "const": 1
+              },
+              {
+                "type": "u8",
+                "value": "mood"
+              },
+              {
+                "type": "u8",
+                "value": "brightness",
+                "scale": 255
+              },
+              {
+                "type": "u8",
+                "value": "volume",
+                "scale": 100
+              },
+              {
+                "type": "bits",
+                "bits": [
+                  {
+                    "value": "sleep",
+                    "bit": 0
+                  },
+                  {
+                    "value": "mic",
+                    "bit": 1
+                  },
+                  {
+                    "value": "clock",
+                    "bit": 2
+                  }
+                ]
+              },
+              {
+                "type": "u8",
+                "value": "act"
+              },
+              {
+                "type": "u8",
+                "value": "actSeq"
+              }
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "characteristic": "7c0a0003-3d52-4f1e-b6a8-2e9d5c4a1c01",
+            "notify": true,
+            "read": true,
+            "match": [
+              {
+                "offset": 0,
+                "type": "u8",
+                "equals": 199
+              }
+            ],
+            "fields": [
+              {
+                "name": "version",
+                "offset": 1,
+                "type": "u8"
+              },
+              {
+                "name": "batteryMv",
+                "offset": 2,
+                "type": "u16le"
+              },
+              {
+                "name": "face",
+                "offset": 4,
+                "type": "u8",
+                "labels": [
+                  "Idle",
+                  "Happy",
+                  "Sad",
+                  "Angry",
+                  "Surprised",
+                  "Sleepy",
+                  "Love",
+                  "Curious",
+                  "Listening",
+                  "Thinking",
+                  "Speaking",
+                  "Music",
+                  "Searching",
+                  "Error",
+                  "Offline",
+                  "Dizzy"
+                ]
+              },
+              {
+                "name": "flags",
+                "offset": 5,
+                "type": "u8"
+              },
+              {
+                "name": "source",
+                "offset": 6,
+                "type": "u8",
+                "labels": [
+                  "On its own",
+                  "Phone",
+                  "Mac",
+                  "Reacting"
+                ]
+              },
+              {
+                "name": "fwMajor",
+                "offset": 7,
+                "type": "u8"
+              },
+              {
+                "name": "fwMinor",
+                "offset": 8,
+                "type": "u8"
+              }
+            ]
+          }
+        ],
+        "pairing": {
+          "instructions": "Switch the Companion on (switch on its back). Its face says \"DevoArc Companion\", then it blinks and plays a short chime.",
+          "require": [
+            {
+              "when": "version == 1",
+              "message": "This Companion's firmware speaks a different protocol. Update the Companion firmware."
+            }
+          ]
+        },
+        "screen": [
+          {
+            "type": "status",
+            "items": [
+              {
+                "type": "pill",
+                "text": "Face: {faceLabel}",
+                "visible": "has(face)",
+                "tone": "'accent'",
+                "icon": "toys"
+              },
+              {
+                "type": "pill",
+                "text": "{sourceLabel}",
+                "visible": "has(source)",
+                "tone": "source == 1 ? 'info' : 'muted'"
+              },
+              {
+                "type": "pill",
+                "text": "{bit(flags, 1) ? 'Mac linked' : (bit(flags, 0) ? 'Wi-Fi only' : 'Bluetooth only')}",
+                "visible": "has(flags)",
+                "tone": "bit(flags, 1) ? 'ok' : 'muted'",
+                "icon": "wifi"
+              }
+            ]
+          },
+          {
+            "type": "banner",
+            "visible": "has(flags) && bit(flags, 7)",
+            "icon": "battery_alert",
+            "tone": "'error'",
+            "text": "Battery low: charge the Companion through the USB-C port on its back."
+          },
+          {
+            "type": "banner",
+            "visible": "sleep && has(flags) && !bit(flags, 3)",
+            "icon": "info",
+            "tone": "'info'",
+            "text": "Awake: someone patted its head. Switch Sleep off and on to send it back to sleep."
+          },
+          {
+            "type": "banner",
+            "visible": "has(flags) && bit(flags, 2)",
+            "icon": "mic",
+            "tone": "'warn'",
+            "text": "Listening: the microphone is sending sound to your Mac right now."
+          },
+          {
+            "type": "card",
+            "children": [
+              {
+                "type": "text",
+                "style": "label",
+                "text": "MOOD"
+              },
+              {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "button",
+                    "style": "filled",
+                    "label": "Auto",
+                    "icon": "'refresh'",
+                    "haptic": "light",
+                    "highlight": "mood == 0",
+                    "actions": [
+                      {
+                        "set": "mood",
+                        "to": "0"
+                      },
+                      {
+                        "set": "sleep",
+                        "to": "false"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "Happy",
+                    "icon": "'star'",
+                    "haptic": "light",
+                    "highlight": "mood == 2",
+                    "actions": [
+                      {
+                        "set": "mood",
+                        "to": "2"
+                      },
+                      {
+                        "set": "sleep",
+                        "to": "false"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "Love",
+                    "icon": "'favorite'",
+                    "haptic": "light",
+                    "highlight": "mood == 7",
+                    "actions": [
+                      {
+                        "set": "mood",
+                        "to": "7"
+                      },
+                      {
+                        "set": "sleep",
+                        "to": "false"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "Sad",
+                    "icon": "'water_drop'",
+                    "haptic": "light",
+                    "highlight": "mood == 3",
+                    "actions": [
+                      {
+                        "set": "mood",
+                        "to": "3"
+                      },
+                      {
+                        "set": "sleep",
+                        "to": "false"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "Angry",
+                    "icon": "'bolt'",
+                    "haptic": "light",
+                    "highlight": "mood == 4",
+                    "actions": [
+                      {
+                        "set": "mood",
+                        "to": "4"
+                      },
+                      {
+                        "set": "sleep",
+                        "to": "false"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "Surprised",
+                    "icon": "'warning'",
+                    "haptic": "light",
+                    "highlight": "mood == 5",
+                    "actions": [
+                      {
+                        "set": "mood",
+                        "to": "5"
+                      },
+                      {
+                        "set": "sleep",
+                        "to": "false"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "Sleepy",
+                    "icon": "'dark_mode'",
+                    "haptic": "light",
+                    "highlight": "mood == 6",
+                    "actions": [
+                      {
+                        "set": "mood",
+                        "to": "6"
+                      },
+                      {
+                        "set": "sleep",
+                        "to": "false"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "Curious",
+                    "icon": "'explore'",
+                    "haptic": "light",
+                    "highlight": "mood == 8",
+                    "actions": [
+                      {
+                        "set": "mood",
+                        "to": "8"
+                      },
+                      {
+                        "set": "sleep",
+                        "to": "false"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "Dizzy",
+                    "icon": "'rotate_right'",
+                    "haptic": "light",
+                    "highlight": "mood == 16",
+                    "actions": [
+                      {
+                        "set": "mood",
+                        "to": "16"
+                      },
+                      {
+                        "set": "sleep",
+                        "to": "false"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "style": "small",
+                "text": "Auto: it chooses its own face and reacts to touch, motion, sound and the Mac."
+              }
+            ]
+          },
+          {
+            "type": "card",
+            "children": [
+              {
+                "type": "text",
+                "style": "label",
+                "text": "DO SOMETHING"
+              },
+              {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "button",
+                    "style": "filled",
+                    "label": "Say hi",
+                    "icon": "'favorite'",
+                    "haptic": "light",
+                    "actions": [
+                      {
+                        "set": "act",
+                        "to": "1"
+                      },
+                      {
+                        "set": "actSeq",
+                        "to": "(actSeq + 1) % 250"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "Chime",
+                    "icon": "'music_note'",
+                    "haptic": "light",
+                    "actions": [
+                      {
+                        "set": "act",
+                        "to": "2"
+                      },
+                      {
+                        "set": "actSeq",
+                        "to": "(actSeq + 1) % 250"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "Clock",
+                    "icon": "'timer'",
+                    "haptic": "light",
+                    "actions": [
+                      {
+                        "set": "act",
+                        "to": "3"
+                      },
+                      {
+                        "set": "actSeq",
+                        "to": "(actSeq + 1) % 250"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "Find me",
+                    "icon": "'notifications'",
+                    "haptic": "light",
+                    "actions": [
+                      {
+                        "set": "act",
+                        "to": "4"
+                      },
+                      {
+                        "set": "actSeq",
+                        "to": "(actSeq + 1) % 250"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "card",
+            "children": [
+              {
+                "type": "slider",
+                "bind": "brightness",
+                "label": "Brightness",
+                "display": "{round(brightness * 100)}%"
+              },
+              {
+                "type": "slider",
+                "bind": "volume",
+                "label": "Volume",
+                "display": "{round(volume * 100)}%"
+              },
+              {
+                "type": "toggle",
+                "bind": "sleep",
+                "label": "Sleep (dim face, mic off)"
+              },
+              {
+                "type": "toggle",
+                "bind": "mic",
+                "label": "Microphone allowed"
+              },
+              {
+                "type": "toggle",
+                "bind": "clock",
+                "label": "Show the clock now and then"
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "stat",
+                "icon": "battery_std",
+                "value": "{has(batteryMv) && batteryMv >= 2500 ? fixed(batteryMv / 1000, 2) + ' V' : '–'}",
+                "label": "{has(batteryMv) && batteryMv >= 2500 ? 'Battery ' + clamp(round((batteryMv - 3500) / 6.5), 0, 100) + '%' : 'Battery (USB)'}",
+                "tone": "has(flags) && bit(flags, 7) ? 'error' : ''"
+              },
+              {
+                "type": "stat",
+                "icon": "sensors",
+                "label": "Motion sensor",
+                "value": "{!has(flags) ? '–' : (bit(flags, 5) ? (bit(flags, 4) ? 'Held' : 'On desk') : 'Missing')}",
+                "tone": "has(flags) && !bit(flags, 5) ? 'warn' : ''"
+              },
+              {
+                "type": "stat",
+                "icon": "info",
+                "label": "Firmware",
+                "value": "{has(fwMajor) ? fwMajor + '.' + fwMinor : '–'}"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "style": "small",
+            "text": "Pat its head: happy. Hold your hand on it: love. Pick it up: surprised. Shake it: dizzy. Nothing on this robot moves."
+          }
+        ]
+      },
+      "iconUrl": "https://raw.githubusercontent.com/DeshanSithumika/devoarc-modules/main/modules/devoarc.companion/icon.png",
+      "iconSha256": "9916e482f9b9dd73b0b9b6e9a5575cf3b97ccc0f2b67ef7281f6026e61f1604c",
+      "checksum": "sha256:5916c05d281aed72b417ebba5c92f5a507af31f9b135eff8bb9073a453f1bfee",
+      "signature": "0vwR3wC+V89Xumfi+6+cQuW8ADHmunW5sv/ge7m2ecp438rEmUf0AePcaCGiF9D4meQNHFNtrhSjot8O70FTBg=="
     },
     {
       "moduleId": "devoarc.orbitdrive",
