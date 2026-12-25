@@ -5,7 +5,7 @@
   "category": "Flying",
   "tagline": "Fly the 75 mm brushless mini drone from your phone",
   "description": "A 75 mm ducted 1S quadcopter with four 0802 brushless motors and an ESP32-C3 SuperMini flight controller that levels itself (angle mode). Fly it from the phone over Bluetooth LE: the slider sets the throttle, the left stick turns it (yaw) and the right stick tilts it to fly forward, back and sideways. Land brings it down gently and Stop cuts the motors. The drone also has its own Wi-Fi browser remote and an optional radio-receiver input. Whoever is flying keeps control, and an ELRS radio remote always takes priority.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minimumCoreVersion": "1.0.0",
   "supportedPlatforms": [
     "android",
@@ -47,8 +47,8 @@
     "Fly indoors over a soft floor, away from people. Take the props off for bench tests.",
     "Design stage: not yet built or flown."
   ],
-  "releaseStatus": "TESTING",
-  "releaseNotes": "First release: phone flight control in angle mode, arm/land/stop, battery, attitude and flight-state status.",
+  "releaseStatus": "RELEASED",
+  "releaseNotes": "Released to all app users: phone flight control in angle mode, arm/land/stop, battery, attitude and flight-state status. The drone hardware is still at the design stage and has not been flown.",
   "accentColor": "#FF8A1F",
   "publisher": "DevoArc",
   "runtime": {

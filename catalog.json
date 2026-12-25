@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "publishedAt": "2026-12-25T14:04:46.692855Z",
+  "publishedAt": "2026-12-25T15:46:28.640338Z",
   "modules": [
     {
       "moduleId": "devoarc.bionic_butterfly",
@@ -1417,7 +1417,7 @@
       "category": "Flying",
       "tagline": "Fly the 75 mm brushless mini drone from your phone",
       "description": "A 75 mm ducted 1S quadcopter with four 0802 brushless motors and an ESP32-C3 SuperMini flight controller that levels itself (angle mode). Fly it from the phone over Bluetooth LE: the slider sets the throttle, the left stick turns it (yaw) and the right stick tilts it to fly forward, back and sideways. Land brings it down gently and Stop cuts the motors. The drone also has its own Wi-Fi browser remote and an optional radio-receiver input. Whoever is flying keeps control, and an ELRS radio remote always takes priority.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "minimumCoreVersion": "1.0.0",
       "supportedPlatforms": [
         "android",
@@ -1459,8 +1459,8 @@
         "Fly indoors over a soft floor, away from people. Take the props off for bench tests.",
         "Design stage: not yet built or flown."
       ],
-      "releaseStatus": "TESTING",
-      "releaseNotes": "First release: phone flight control in angle mode, arm/land/stop, battery, attitude and flight-state status.",
+      "releaseStatus": "RELEASED",
+      "releaseNotes": "Released to all app users: phone flight control in angle mode, arm/land/stop, battery, attitude and flight-state status. The drone hardware is still at the design stage and has not been flown.",
       "accentColor": "#FF8A1F",
       "publisher": "DevoArc",
       "runtime": {
@@ -1853,8 +1853,8 @@
       },
       "iconUrl": "https://raw.githubusercontent.com/DeshanSithumika/devoarc-modules/main/modules/devoarc.mini_drone/icon.png",
       "iconSha256": "fadb68230bbfccf549023f05c60ce9924346e7ce5b4cad703ddf84d0fa820dcd",
-      "checksum": "sha256:9353a2ca9c40a0d40f7dace354fc7b908f0c58fe51fe5eedb2d4477d720ff87e",
-      "signature": "Q6RGPpXNTKfoCfzWgLYcwYm2s8yGRJrSoMRIZbkhXqPTG0zsXt+efquYhCeiz5OMYeokQRU6xRXIZNfhPeIwBg=="
+      "checksum": "sha256:5f816ef8ba4e1276fbc86e07f9c7d995559fbcf587e26644ffb9023bf330b3ec",
+      "signature": "Ym8DADIt24J3mMnAGdemPIvHQ89g7tSDQzUTFmnO69uR8yqEmYPhgL+0TIsK31VzdlRRlzoT8mabGObLdHrXBg=="
     },
     {
       "moduleId": "devoarc.orbitdrive",

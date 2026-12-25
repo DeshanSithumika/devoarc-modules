@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] 2026-12-25: Mini Drone module 0.1.1 released
+
+- `modules/devoarc.mini_drone/` set to `RELEASED` at the owner's request, version 0.1.0 → 0.1.1 (no other change). Every installed app now lists it, not only development builds.
+- Note: the drone hardware has not been built or flown yet; the manifest's hardware notes still say "Design stage: not yet built or flown."
+
 ## [Unreleased] 2026-12-25: Mini Drone module 0.1.0
 
 - New declarative module `modules/devoarc.mini_drone/` (manifest + icon) for the DevoArc Mini Drone, a 75 mm brushless quadcopter (`../DEVOARC-MINI-DRONE-V1`).
