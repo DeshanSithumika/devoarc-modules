@@ -8,4 +8,4 @@
   - The icon is rendered from the product's CAD model.
 - Checked with the app's parser (`devoarc-iot-hub/tool/check_module.dart`): ✓ 8 state variables, 1 output / 1 input frame, 9 screen widgets.
 - `catalog.json` was re-signed locally with `bin/publish.dart` (5 modules; it also carries the already-listed Bionic Butterfly BLDC 0.1.0). `bin/verify.dart` passes and `dart test` passes (5/5).
-- **Not committed or pushed.** Installed apps see the module only after the owner pushes.
+- Committed and pushed to `main` on 2026-12-25 (commit `82a1862`). The Bionic Butterfly BLDC module folder was committed too, because `catalog.json` already referenced its icon.
