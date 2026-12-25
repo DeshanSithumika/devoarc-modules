@@ -1,0 +1,330 @@
+{
+  "moduleId": "devoarc.mini_drone",
+  "productId": "devoarc-mini-drone-v1",
+  "name": "Mini Drone",
+  "category": "Flying",
+  "tagline": "Fly the 75 mm brushless mini drone from your phone",
+  "description": "A 75 mm ducted 1S quadcopter with four 0802 brushless motors and an ESP32-C3 SuperMini flight controller that levels itself (angle mode). Fly it from the phone over Bluetooth LE: the slider sets the throttle, the left stick turns it (yaw) and the right stick tilts it to fly forward, back and sideways. Land brings it down gently and Stop cuts the motors. The drone also has its own Wi-Fi browser remote and an optional radio-receiver input. Whoever is flying keeps control, and an ELRS radio remote always takes priority.",
+  "version": "0.1.0",
+  "minimumCoreVersion": "1.0.0",
+  "supportedPlatforms": [
+    "android",
+    "ios"
+  ],
+  "supportedDeviceModels": [
+    "ESP32-C3 SuperMini + MPU6050 + 1S 4-in-1 DShot ESC + 4 x 0802 brushless (+ optional ELRS receiver)"
+  ],
+  "requiredPermissions": [
+    "bluetooth"
+  ],
+  "supportedFeatures": [
+    "bleFlightControl",
+    "angleMode",
+    "armDisarm",
+    "autoLand",
+    "emergencyStop",
+    "batteryTelemetry",
+    "attitudeTelemetry",
+    "flightState",
+    "remoteOverride",
+    "linkFailsafe",
+    "crashCutoff"
+  ],
+  "communicationProtocols": [
+    {
+      "transport": "ble",
+      "name": "mini-drone-link",
+      "version": 1,
+      "purpose": "Control frames (throttle, roll, pitch, yaw, arm, land) at 25 Hz; status notifications at 5 Hz. The browser remote sends the same frames over Wi-Fi."
+    }
+  ],
+  "configurationSchema": {},
+  "commands": [],
+  "hardwareNotes": [
+    "Needs DEVOARC-MINI-DRONE-V1 firmware (firmware/drone, Bluetooth name \"DevoArc Drone XXXX\").",
+    "Arms only from a new Arm press with the throttle at zero, the drone level and the battery above 3.55 V.",
+    "Failsafe: if the phone's frames stop for 0.5 s, the drone levels out, lowers its throttle to zero over 5 seconds and then disarms. If it tips past 70 degrees, the motors cut.",
+    "Fly indoors over a soft floor, away from people. Take the props off for bench tests.",
+    "Design stage: not yet built or flown."
+  ],
+  "releaseStatus": "TESTING",
+  "releaseNotes": "First release: phone flight control in angle mode, arm/land/stop, battery, attitude and flight-state status.",
+  "accentColor": "#FF8A1F",
+  "publisher": "DevoArc",
+  "runtime": {
+    "kind": "declarative",
+    "specVersion": 1,
+    "icon": "flight",
+    "transport": {
+      "type": "ble",
+      "service": "4d1c0001-8a2f-4e6b-b3d7-91e5a0c4d301",
+      "namePrefix": "DevoArc Drone"
+    },
+    "state": {
+      "throttle": { "type": "number", "min": 0, "max": 1, "default": 0 },
+      "roll": { "type": "number", "min": -1, "max": 1, "default": 0 },
+      "pitch": { "type": "number", "min": -1, "max": 1, "default": 0 },
+      "yaw": { "type": "number", "min": -1, "max": 1, "default": 0 },
+      "yawStickY": { "type": "number", "min": -1, "max": 1, "default": 0 },
+      "armed": { "type": "bool", "default": false },
+      "land": { "type": "bool", "default": false }
+    },
+    "outputs": [
+      {
+        "characteristic": "4d1c0002-8a2f-4e6b-b3d7-91e5a0c4d301",
+        "periodMs": 40,
+        "fields": [
+          { "type": "u8", "const": 215 },
+          { "type": "u8", "value": "throttle", "scale": 255 },
+          { "type": "i8", "value": "roll", "scale": 127 },
+          { "type": "i8", "value": "pitch", "scale": 127 },
+          { "type": "i8", "value": "yaw", "scale": 127 },
+          {
+            "type": "bits",
+            "bits": [
+              { "value": "armed", "bit": 0 },
+              { "value": "land", "bit": 1 }
+            ]
+          },
+          { "type": "u8", "counter": true }
+        ]
+      }
+    ],
+    "inputs": [
+      {
+        "characteristic": "4d1c0003-8a2f-4e6b-b3d7-91e5a0c4d301",
+        "notify": true,
+        "read": true,
+        "match": [
+          { "offset": 0, "type": "u8", "equals": 215 }
+        ],
+        "fields": [
+          { "name": "version", "offset": 1, "type": "u8" },
+          { "name": "batteryMv", "offset": 2, "type": "u16le" },
+          {
+            "name": "flightState",
+            "offset": 4,
+            "type": "u8",
+            "labels": [
+              "Disarmed",
+              "Flying",
+              "Landing",
+              "Signal lost: landing",
+              "Battery low: landing",
+              "Crashed: motors cut",
+              "Calibrating: keep still"
+            ]
+          },
+          {
+            "name": "source",
+            "offset": 5,
+            "type": "u8",
+            "labels": [
+              "Nobody",
+              "Radio remote",
+              "Phone app",
+              "Browser remote"
+            ]
+          },
+          {
+            "name": "armBlock",
+            "offset": 6,
+            "type": "u8",
+            "labels": [
+              "Ready to arm",
+              "Throttle not at zero",
+              "Not level: put it on a flat surface",
+              "Battery too low to take off",
+              "Motion sensor not found",
+              "Calibrating: keep it still",
+              "Arm still on: press Reset first",
+              "No pilot link",
+              "Armed"
+            ]
+          },
+          { "name": "flags", "offset": 7, "type": "u8" },
+          { "name": "rollDeg", "offset": 8, "type": "i8" },
+          { "name": "pitchDeg", "offset": 9, "type": "i8" },
+          { "name": "motorPct", "offset": 10, "type": "u8" }
+        ]
+      }
+    ],
+    "pairing": {
+      "instructions": "Put the drone on a flat surface, plug in the battery and keep it still for 2 seconds while it calibrates (fast blue blink). It appears as \"DevoArc Drone\".",
+      "require": [
+        {
+          "when": "version == 1",
+          "message": "This drone's firmware speaks a different protocol. Update the Mini Drone firmware."
+        }
+      ]
+    },
+    "onReconnect": [
+      { "ifLostMs": 500, "set": { "armed": false, "land": false, "throttle": 0 } }
+    ],
+    "screen": [
+      {
+        "type": "status",
+        "items": [
+          {
+            "type": "pill",
+            "text": "{flightStateLabel}",
+            "visible": "has(flightState)",
+            "tone": "choose(flightState, 'muted', 'ok', 'warn', 'error', 'error', 'error', 'info')"
+          },
+          {
+            "type": "pill",
+            "text": "{sourceLabel} in control",
+            "visible": "has(source) && source != 0 && source != 2",
+            "tone": "'info'"
+          }
+        ]
+      },
+      {
+        "type": "banner",
+        "visible": "source == 1",
+        "icon": "settings_remote",
+        "tone": "'info'",
+        "text": "The radio remote has priority. Switch it off to fly with the phone."
+      },
+      {
+        "type": "banner",
+        "visible": "source == 3",
+        "icon": "wifi",
+        "tone": "'info'",
+        "text": "The browser remote is flying. Disarm it there (or let it land) to take over here."
+      },
+      {
+        "type": "banner",
+        "visible": "flightState == 5",
+        "icon": "warning",
+        "tone": "'error'",
+        "text": "The drone tipped over, so the motors were cut. Check the props and ducts, then press Reset and Arm."
+      },
+      {
+        "type": "banner",
+        "visible": "flightState == 3",
+        "icon": "flight_land",
+        "tone": "'error'",
+        "text": "Signal lost: the drone is levelling out and landing by itself."
+      },
+      {
+        "type": "banner",
+        "visible": "flightState == 4 || (has(flags) && bit(flags, 4) && flightState == 1)",
+        "icon": "battery_alert",
+        "tone": "'warn'",
+        "text": "Battery low: land and charge it."
+      },
+      {
+        "type": "banner",
+        "visible": "has(armBlock) && armBlock != 0 && armBlock != 8 && (flightState == 0 || flightState == 6)",
+        "icon": "info",
+        "tone": "'muted'",
+        "text": "{armBlockLabel}"
+      },
+      {
+        "type": "card",
+        "children": [
+          {
+            "type": "row",
+            "expand": false,
+            "children": [
+              {
+                "type": "slider",
+                "bind": "throttle",
+                "vertical": true,
+                "label": "THROTTLE",
+                "display": "{round(throttle * 100)}%",
+                "enabled": "source != 1 && source != 3"
+              },
+              {
+                "type": "joystick",
+                "x": "yaw",
+                "y": "yawStickY",
+                "label": "TURN",
+                "size": 120,
+                "enabled": "source != 1 && source != 3"
+              },
+              {
+                "type": "joystick",
+                "x": "roll",
+                "y": "pitch",
+                "label": "MOVE",
+                "size": 165,
+                "enabled": "source != 1 && source != 3"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "button",
+            "style": "filled",
+            "haptic": "medium",
+            "label": "{has(flightState) && flightState >= 1 && flightState <= 4 ? 'Disarm' : (armed ? 'Reset' : (throttle > 0.02 ? 'Throttle to 0' : 'Arm'))}",
+            "icon": "has(flightState) && flightState >= 1 && flightState <= 4 ? 'lock_open' : (armed ? 'refresh' : 'lock')",
+            "highlight": "has(flightState) && flightState >= 1 && flightState <= 4",
+            "enabled": "source != 1 && source != 3 && ((has(flightState) && flightState >= 1 && flightState <= 4) || armed || throttle <= 0.02)",
+            "actions": [
+              { "set": "armed", "to": "!(has(flightState) && flightState >= 1 && flightState <= 4) && !armed" },
+              { "set": "land", "to": "false" }
+            ]
+          },
+          {
+            "type": "button",
+            "style": "outlined",
+            "label": "Land",
+            "icon": "'flight_land'",
+            "enabled": "source != 1 && source != 3 && flightState == 1",
+            "actions": [
+              { "set": "land", "to": "true" }
+            ]
+          },
+          {
+            "type": "button",
+            "style": "danger",
+            "haptic": "heavy",
+            "label": "Stop",
+            "icon": "'stop'",
+            "actions": [
+              { "set": "throttle", "to": "0" },
+              { "set": "armed", "to": "false" },
+              { "set": "land", "to": "false" }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "stat",
+            "icon": "battery_std",
+            "value": "{has(batteryMv) && batteryMv >= 2500 ? fixed(batteryMv / 1000, 2) + ' V' : '–'}",
+            "label": "{has(batteryMv) && batteryMv >= 2500 ? 'Battery ' + clamp(round((batteryMv - 3300) / 9), 0, 100) + '%' : 'Battery'}",
+            "tone": "has(flags) && bit(flags, 4) ? 'warn' : ''"
+          },
+          {
+            "type": "stat",
+            "icon": "explore",
+            "label": "Roll · pitch",
+            "value": "{has(rollDeg) ? rollDeg + '° · ' + pitchDeg + '°' : '–'}"
+          },
+          {
+            "type": "stat",
+            "icon": "speed",
+            "label": "Motors",
+            "value": "{has(motorPct) ? motorPct + '%' : '–'}"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "style": "small",
+        "text": "Arm with the throttle at zero on a flat surface: the props spin slowly. Raise the throttle to take off. The drone levels itself when you let go of the right stick. Land lowers it gently; Stop cuts the motors at once (it will drop). If the phone loses the drone, it lands by itself."
+      }
+    ]
+  }
+}
