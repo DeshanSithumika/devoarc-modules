@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "publishedAt": "2026-12-25T15:46:28.640338Z",
+  "publishedAt": "2026-12-26T11:10:59.624597Z",
   "modules": [
     {
       "moduleId": "devoarc.bionic_butterfly",
@@ -1415,16 +1415,16 @@
       "productId": "devoarc-mini-drone-v1",
       "name": "Mini Drone",
       "category": "Flying",
-      "tagline": "Fly the 75 mm brushless mini drone from your phone",
-      "description": "A 75 mm ducted 1S quadcopter with four 0802 brushless motors and an ESP32-C3 SuperMini flight controller that levels itself (angle mode). Fly it from the phone over Bluetooth LE: the slider sets the throttle, the left stick turns it (yaw) and the right stick tilts it to fly forward, back and sideways. Land brings it down gently and Stop cuts the motors. The drone also has its own Wi-Fi browser remote and an optional radio-receiver input. Whoever is flying keeps control, and an ELRS radio remote always takes priority.",
-      "version": "0.1.1",
+      "tagline": "Fly the mini drone from your phone, with motor test and level calibration",
+      "description": "A 1S mini quadcopter with four 7 × 20 mm coreless motors on two TB6612FNG drivers and an ESP32-C3 SuperMini flight controller that levels itself (angle mode). Fly it from the phone over Bluetooth LE: the slider sets the throttle, the left stick turns it (yaw) and the right stick tilts it to fly forward, back and sideways. Controls go out 50 times a second and instantly on every change. Land brings it down gently and Stop cuts the motors. On the ground you can spin each motor (props off) and calibrate level from the app. A brushless build (4-in-1 DShot ESC) uses the same app. The drone also has its own Wi-Fi browser remote and an optional radio-receiver input. Whoever is flying keeps control, and an ELRS radio remote always takes priority.",
+      "version": "0.1.2",
       "minimumCoreVersion": "1.0.0",
       "supportedPlatforms": [
         "android",
         "ios"
       ],
       "supportedDeviceModels": [
-        "ESP32-C3 SuperMini + MPU6050 + 1S 4-in-1 DShot ESC + 4 x 0802 brushless (+ optional ELRS receiver)"
+        "ESP32-C3 SuperMini + MPU6050 (GY-521) + 4 x 7x20 mm coreless motors on 2 x TB6612FNG (default), or 1S 4-in-1 DShot ESC + 4 x 0802 brushless (+ optional ELRS receiver)"
       ],
       "requiredPermissions": [
         "bluetooth"
@@ -1440,27 +1440,30 @@
         "flightState",
         "remoteOverride",
         "linkFailsafe",
-        "crashCutoff"
+        "crashCutoff",
+        "motorTest",
+        "levelCalibration"
       ],
       "communicationProtocols": [
         {
           "transport": "ble",
           "name": "mini-drone-link",
           "version": 1,
-          "purpose": "Control frames (throttle, roll, pitch, yaw, arm, land) at 25 Hz; status notifications at 5 Hz. The browser remote sends the same frames over Wi-Fi."
+          "purpose": "Control frames (throttle, roll, pitch, yaw, arm, land, bench command) every 20 ms and on every change; status notifications every 100 ms. The browser remote sends the same frames over Wi-Fi."
         }
       ],
       "configurationSchema": {},
       "commands": [],
       "hardwareNotes": [
-        "Needs DEVOARC-MINI-DRONE-V1 firmware (firmware/drone, Bluetooth name \"DevoArc Drone XXXX\").",
-        "Arms only from a new Arm press with the throttle at zero, the drone level and the battery above 3.55 V.",
+        "Needs DEVOARC-MINI-DRONE-V1 firmware from 2026-12-26 or later for the motor test and level buttons and the faster link (firmware/drone, Bluetooth name \"DevoArc Drone XXXX\"). Older firmware still flies; those buttons then do nothing.",
+        "Arms only from a new Arm press with the throttle at zero and the drone level (and the battery above 3.55 V when battery sensing is fitted).",
+        "This build has no battery sensing yet: the app shows no voltage and there is no low-battery landing. Time your flights.",
         "Failsafe: if the phone's frames stop for 0.5 s, the drone levels out, lowers its throttle to zero over 5 seconds and then disarms. If it tips past 70 degrees, the motors cut.",
-        "Fly indoors over a soft floor, away from people. Take the props off for bench tests.",
-        "Design stage: not yet built or flown."
+        "Fly indoors over a soft floor, away from people. Take the props off for the motor test.",
+        "Bench-tested: motors and IMU work; not yet flown."
       ],
       "releaseStatus": "RELEASED",
-      "releaseNotes": "Released to all app users: phone flight control in angle mode, arm/land/stop, battery, attitude and flight-state status. The drone hardware is still at the design stage and has not been flown.",
+      "releaseNotes": "0.1.2: controls are sent every 20 ms and instantly on change (was every 40 ms), status 10 times a second; new Bench card with motor test M1-M4 and level calibration; text updated for the brushed TB6612 build; battery shown as not measured.",
       "accentColor": "#FF8A1F",
       "publisher": "DevoArc",
       "runtime": {
@@ -1510,12 +1513,24 @@
           "land": {
             "type": "bool",
             "default": false
+          },
+          "cmd": {
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "default": 0
+          },
+          "cmdTick": {
+            "type": "number",
+            "min": 0,
+            "max": 3,
+            "default": 0
           }
         },
         "outputs": [
           {
             "characteristic": "4d1c0002-8a2f-4e6b-b3d7-91e5a0c4d301",
-            "periodMs": 40,
+            "periodMs": 20,
             "fields": [
               {
                 "type": "u8",
@@ -1551,6 +1566,92 @@
                   {
                     "value": "land",
                     "bit": 1
+                  },
+                  {
+                    "value": "bit(cmd, 0)",
+                    "bit": 2
+                  },
+                  {
+                    "value": "bit(cmd, 1)",
+                    "bit": 3
+                  },
+                  {
+                    "value": "bit(cmd, 2)",
+                    "bit": 4
+                  },
+                  {
+                    "value": "bit(cmdTick, 0)",
+                    "bit": 5
+                  },
+                  {
+                    "value": "bit(cmdTick, 1)",
+                    "bit": 6
+                  }
+                ]
+              },
+              {
+                "type": "u8",
+                "counter": true
+              }
+            ]
+          },
+          {
+            "characteristic": "4d1c0002-8a2f-4e6b-b3d7-91e5a0c4d301",
+            "fields": [
+              {
+                "type": "u8",
+                "const": 215
+              },
+              {
+                "type": "u8",
+                "value": "throttle",
+                "scale": 255
+              },
+              {
+                "type": "i8",
+                "value": "roll",
+                "scale": 127
+              },
+              {
+                "type": "i8",
+                "value": "pitch",
+                "scale": 127
+              },
+              {
+                "type": "i8",
+                "value": "yaw",
+                "scale": 127
+              },
+              {
+                "type": "bits",
+                "bits": [
+                  {
+                    "value": "armed",
+                    "bit": 0
+                  },
+                  {
+                    "value": "land",
+                    "bit": 1
+                  },
+                  {
+                    "value": "bit(cmd, 0)",
+                    "bit": 2
+                  },
+                  {
+                    "value": "bit(cmd, 1)",
+                    "bit": 3
+                  },
+                  {
+                    "value": "bit(cmd, 2)",
+                    "bit": 4
+                  },
+                  {
+                    "value": "bit(cmdTick, 0)",
+                    "bit": 5
+                  },
+                  {
+                    "value": "bit(cmdTick, 1)",
+                    "bit": 6
                   }
                 ]
               },
@@ -1663,7 +1764,8 @@
             "set": {
               "armed": false,
               "land": false,
-              "throttle": 0
+              "throttle": 0,
+              "cmd": "0"
             }
           }
         ],
@@ -1827,7 +1929,7 @@
                 "type": "stat",
                 "icon": "battery_std",
                 "value": "{has(batteryMv) && batteryMv >= 2500 ? fixed(batteryMv / 1000, 2) + ' V' : '–'}",
-                "label": "{has(batteryMv) && batteryMv >= 2500 ? 'Battery ' + clamp(round((batteryMv - 3300) / 9), 0, 100) + '%' : 'Battery'}",
+                "label": "{has(batteryMv) && batteryMv >= 2500 ? 'Battery ' + clamp(round((batteryMv - 3300) / 9), 0, 100) + '%' : (has(batteryMv) && batteryMv == 0 ? 'Battery not measured' : 'Battery')}",
                 "tone": "has(flags) && bit(flags, 4) ? 'warn' : ''"
               },
               {
@@ -1845,6 +1947,117 @@
             ]
           },
           {
+            "type": "card",
+            "visible": "!(has(flightState) && flightState >= 1 && flightState <= 4)",
+            "children": [
+              {
+                "type": "text",
+                "style": "small",
+                "text": "Bench (props off): spin one motor for 1.5 s, or calibrate level with the drone still on a flat surface."
+              },
+              {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "M1",
+                    "icon": "'rotate_right'",
+                    "haptic": "light",
+                    "enabled": "source != 1 && source != 3 && has(flightState) && (flightState == 0 || flightState == 5 || flightState == 6) && !armed",
+                    "actions": [
+                      {
+                        "set": "cmd",
+                        "to": "1"
+                      },
+                      {
+                        "set": "cmdTick",
+                        "to": "cmdTick >= 3 ? 0 : cmdTick + 1"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "M2",
+                    "icon": "'rotate_left'",
+                    "haptic": "light",
+                    "enabled": "source != 1 && source != 3 && has(flightState) && (flightState == 0 || flightState == 5 || flightState == 6) && !armed",
+                    "actions": [
+                      {
+                        "set": "cmd",
+                        "to": "2"
+                      },
+                      {
+                        "set": "cmdTick",
+                        "to": "cmdTick >= 3 ? 0 : cmdTick + 1"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "M3",
+                    "icon": "'rotate_left'",
+                    "haptic": "light",
+                    "enabled": "source != 1 && source != 3 && has(flightState) && (flightState == 0 || flightState == 5 || flightState == 6) && !armed",
+                    "actions": [
+                      {
+                        "set": "cmd",
+                        "to": "3"
+                      },
+                      {
+                        "set": "cmdTick",
+                        "to": "cmdTick >= 3 ? 0 : cmdTick + 1"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "M4",
+                    "icon": "'rotate_right'",
+                    "haptic": "light",
+                    "enabled": "source != 1 && source != 3 && has(flightState) && (flightState == 0 || flightState == 5 || flightState == 6) && !armed",
+                    "actions": [
+                      {
+                        "set": "cmd",
+                        "to": "4"
+                      },
+                      {
+                        "set": "cmdTick",
+                        "to": "cmdTick >= 3 ? 0 : cmdTick + 1"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "button",
+                    "style": "outlined",
+                    "label": "Calibrate level",
+                    "icon": "'straighten'",
+                    "haptic": "medium",
+                    "enabled": "source != 1 && source != 3 && has(flightState) && (flightState == 0 || flightState == 5 || flightState == 6) && !armed",
+                    "actions": [
+                      {
+                        "set": "cmd",
+                        "to": "5"
+                      },
+                      {
+                        "set": "cmdTick",
+                        "to": "cmdTick >= 3 ? 0 : cmdTick + 1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
             "type": "text",
             "style": "small",
             "text": "Arm with the throttle at zero on a flat surface: the props spin slowly. Raise the throttle to take off. The drone levels itself when you let go of the right stick. Land lowers it gently; Stop cuts the motors at once (it will drop). If the phone loses the drone, it lands by itself."
@@ -1853,8 +2066,8 @@
       },
       "iconUrl": "https://raw.githubusercontent.com/DeshanSithumika/devoarc-modules/main/modules/devoarc.mini_drone/icon.png",
       "iconSha256": "fadb68230bbfccf549023f05c60ce9924346e7ce5b4cad703ddf84d0fa820dcd",
-      "checksum": "sha256:5f816ef8ba4e1276fbc86e07f9c7d995559fbcf587e26644ffb9023bf330b3ec",
-      "signature": "Ym8DADIt24J3mMnAGdemPIvHQ89g7tSDQzUTFmnO69uR8yqEmYPhgL+0TIsK31VzdlRRlzoT8mabGObLdHrXBg=="
+      "checksum": "sha256:3d887fb14b8fc424ac8f89c3014474f5f27e6f9b828a72a2056d77cfe77eb76d",
+      "signature": "LIHSSEqf7NK5qq24I+qnygLaFEk6F/QhsJtl64njWryjhrHT3OcDBjNlCxJz2ezX1lRWk6x+FKsCRMwlbiWYCQ=="
     },
     {
       "moduleId": "devoarc.orbitdrive",

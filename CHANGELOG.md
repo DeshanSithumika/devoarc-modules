@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased] 2026-12-26: Mini Drone module 0.1.2: full control, faster link
+
+- **Owner's request:** "give full control to iot hub module and module need to responsive".
+- **Faster link:**
+  - The control frame goes out every 20 ms (was 40 ms; 20 ms is the app's minimum `periodMs`).
+  - A second, identical on-change frame (no `periodMs`) sends at once when a stick, slider or button changes, so Arm and Stop don't wait for the next tick.
+  - Firmware side (same day): status every 100 ms (was 200), and a 7.5–15 ms BLE connection interval is requested.
+- **New Bench card** (shown when not flying, enabled when disarmed):
+  - motor test buttons M1–M4 (1.5 s at the firmware's test power, props off);
+  - Calibrate level.
+  - These are sent as a command in flags bits 2–4 plus a 2-bit tick in bits 5–6 (new state `cmd`, `cmdTick`). The frame is still 7 bytes and protocol v1: older firmware ignores the bits, and older modules send 0.
+- **Text:** describes the brushed build (7 × 20 mm coreless motors, 2 × TB6612FNG). The battery shows "not measured" (the owner's drone has no battery divider). Hardware notes updated.
+- **Checks:** `check_module` ✓ (9 state variables, 2 output frames, 12 widgets). The app's own `FrameCodec` encodes byte 5 = 0x76 for land + level + tick 3, matching the firmware host test. `verify` ✓ for 6 modules; `dart test` 5/5.
+- **Not yet tried on a phone.**
+
 ## [Unreleased] 2026-12-25: Mini Drone module 0.1.1 released
 
 - `modules/devoarc.mini_drone/` set to `RELEASED` at the owner's request, version 0.1.0 → 0.1.1 (no other change). Every installed app now lists it, not only development builds.
