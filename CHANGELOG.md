@@ -1,5 +1,28 @@
 # Changelog
 
+## [Unreleased] 2026-12-30: Bionic Butterfly module 0.4.0: firmware update from the app (format specVersion 2)
+
+- **Owner's request (2026-12-30):** check the IoT Hub module and set up firmware updates through it. This follows the butterfly's new Wi-Fi update window (`DevoArc-Bionic-Butterfly/documentation/wireless_update.md`).
+- **Module format specVersion 2** (`docs/MODULE_FORMAT.md`):
+  - a new `firmwareUpdate` section (method `wifiApUpload`);
+  - `"optional": true` input fields;
+  - a `hex()` function.
+  specVersion 1 modules are unchanged.
+- **Butterfly manifest 0.4.0:**
+  - `specVersion` 2;
+  - four optional status fields added by firmware 0.4.0: `fwMajor`/`fwMinor`/`fwPatch` (bytes 7–9) and `unitId` (u16be, bytes 10–11);
+  - `firmwareUpdate` set to Wi-Fi `DevoArc-Butterfly-{hex(unitId, 4)}`, `http://192.168.4.1/update`, user `devoarc`, chip esp32c3, 1,966,080-byte slot, tag `butterfly`;
+  - a banner that shows the firmware version while the update window is open.
+  Firmware older than 0.4.0 still pairs and flies (its 7-byte status still decodes), but the app explains that it cannot update it.
+- **Checks:**
+  - `check_module` ✓ for all 4 declarative modules;
+  - `publish` + `verify` ✓ for 6 modules (signed locally);
+  - `dart test` 5/5;
+  - app `flutter test` 157 passed, `flutter analyze` clean;
+  - the real 0.4.0 `butterfly.ino.bin` (1,310,448 bytes) passes the app's file check, and the merged `.bin` is refused.
+- **Not pushed.** Pushing makes apps built before 2026-12-30 show the butterfly as "needs a newer version of the app". Push only after the app with specVersion 2 is installed on the test phones.
+- **Not yet tried on a phone.**
+
 ## [Unreleased] 2026-12-26: Mini Drone module 0.1.2: full control, faster link
 
 - **Owner's request:** "give full control to iot hub module and module need to responsive".
@@ -14,6 +37,7 @@
 - **Text:** describes the brushed build (7 × 20 mm coreless motors, 2 × TB6612FNG). The battery shows "not measured" (the owner's drone has no battery divider). Hardware notes updated.
 - **Checks:** `check_module` ✓ (9 state variables, 2 output frames, 12 widgets). The app's own `FrameCodec` encodes byte 5 = 0x76 for land + level + tick 3, matching the firmware host test. `verify` ✓ for 6 modules; `dart test` 5/5.
 - **Not yet tried on a phone.**
+- Pushed to `main` at the owner's request (commit `fe05f20`).
 
 ## [Unreleased] 2026-12-25: Mini Drone module 0.1.1 released
 

@@ -1,4 +1,4 @@
-# Declarative module format (specVersion 1)
+# Declarative module format (specVersion 1 and 2)
 
 A **declarative module** describes a device as data in its manifest's `runtime` section. The
 DevoArc IoT Hub app reads that section and builds the module's pairing flow, Bluetooth link and
@@ -41,6 +41,11 @@ Start new modules as `"releaseStatus": "TESTING"`: only development builds show 
 
 Unknown properties are rejected, so a typo fails the check instead of being silently ignored.
 An app that only knows an older `specVersion` shows the module as "needs a newer version of the app".
+
+**specVersion 2** (added 2026-12-30, app with `RuntimeSpec.supportedVersion` 2) adds three things:
+`firmwareUpdate` (see below), `"optional": true` on input fields, and the `hex()` function. Use
+`"specVersion": 2` only when a module needs one of them. Apps built before 2026-12-30 show such a module as
+"needs a newer version of the app".
 
 ## transport
 
@@ -102,6 +107,10 @@ Types: `u8 i8 u16le i16le u16be i16be u32le i32le`.
 a `match` are ignored. Each field becomes a name for expressions; a field with `labels` also gives
 `<name>Label` (the label at that index). Before the first frame a field is `null` (`has(name)` is false).
 
+specVersion 2: a field with `"optional": true` may be missing because the frame ends before it, for
+example when older firmware sends a shorter frame. It does not count towards the minimum frame length.
+When it is missing it stays `null`.
+
 ## Expressions and text
 
 Conditions, values and icons are **expressions**. Text properties are **templates**: plain text
@@ -112,7 +121,7 @@ with `{expression}` parts, e.g. `"Battery {round(pct)}%"` (`{{` and `}}` for lit
 | Values | `12` `0.5` `"text"` `'text'` `true` `false` `null` |
 | Names | state variables, input fields, `<field>Label`, `link.connected`, `link.status` |
 | Operators | `!` `-` `*` `/` `%` `+` `-` `<` `<=` `>` `>=` `==` `!=` `&&` `\|\|` `c ? a : b`; `+` also joins text |
-| Functions | `bit(x, n)` `min(a, b)` `max(a, b)` `clamp(x, lo, hi)` `round(x)` `floor(x)` `abs(x)` `fixed(x, digits)` `choose(i, a, b, …)` `has(name)` |
+| Functions | `bit(x, n)` `min(a, b)` `max(a, b)` `clamp(x, lo, hi)` `round(x)` `floor(x)` `abs(x)` `fixed(x, digits)` `choose(i, a, b, …)` `has(name)` `hex(x, width)` (specVersion 2: upper-case hex padded with zeros, `hex(7132, 4)` = `1BDC`) |
 
 Expressions cannot loop or change anything; division by zero gives 0. Using a name that is not
 defined fails the check.
@@ -170,9 +179,53 @@ lock_open mic music_note notifications pause play_arrow power_settings_new refre
 rotate_right sensors settings settings_remote speed star stop thermostat timer toys tune videocam
 volume_off volume_up warning water_drop wifi`.
 
+## firmwareUpdate (specVersion 2)
+
+Adds an **Update firmware** button to the top right of the device screen. The only method is
+`wifiApUpload`, where the device opens its own Wi-Fi access point and accepts the `.bin` file over HTTP:
+
+```json
+"firmwareUpdate": {
+  "method": "wifiApUpload",
+  "ssid": "DevoArc-Butterfly-{hex(unitId, 4)}",
+  "password": "devoarc-fly",
+  "url": "http://192.168.4.1/update",
+  "field": "firmware",
+  "user": "devoarc",
+  "chip": "esp32c3",
+  "maxBytes": 1966080,
+  "imageTag": "butterfly",
+  "available": "has(fwMajor) && bit(flags, 2) && !armed",
+  "blockedText": "{…why not now…}",
+  "currentVersion": "{fwMajor}.{fwMinor}.{fwPatch}",
+  "instructions": "Keep it powered and close…"
+}
+```
+
+| Property | Meaning |
+|---|---|
+| `ssid` | Template: the device's Wi-Fi name, usually built from a unit id the device reports |
+| `password` | 8–63 characters. Used for both the WPA2 network and HTTP basic auth (`user`). **This value is public**, because manifests are readable by anyone. It only stops casual access near the device |
+| `url`, `field` | The app POSTs `multipart/form-data` with the image in form field `field` (default `firmware`). Success is HTTP 200 with a body that starts with `OK`; anything else counts as failure |
+| `chip` | `esp32`, `esp32s2`, `esp32c3`, `esp32s3` or `esp32c6`. The image header must match |
+| `maxBytes` | The update slot size. A larger file is refused |
+| `imageTag` | Optional. The image must contain `DEVOARCFW|<imageTag>|<version>|`, so the app can show the version and refuse other products' files |
+| `available` | Expression: the device can take an update now. When it is false (and Bluetooth is connected), Install is disabled and `blockedText` is shown |
+| `currentVersion` | Template: the installed version, shown on the screen and compared after the restart |
+
+The app checks every file before sending it. It must start with `0xE9`, have the right chip id, have
+an app description (which refuses bootloader and "merged" images), fit in `maxBytes`, and carry the tag
+when `imageTag` is set. The app then joins the Wi-Fi from inside the app (Android "connect to device"
+dialog, iOS "Join network" prompt), uploads with a progress bar, gives the phone's normal network back,
+and waits up to 45 s for the Bluetooth link to return. Firmware side: write the image to the other
+OTA slot, so a failed upload keeps the old firmware. Reference:
+`DevoArc-Bionic-Butterfly/firmware/butterfly/wireless_update.h`.
+
 ## Safety
 
 The app stops sending when its screen closes or the app goes to the background. **Put the
 safety-critical rules in the firmware** (failsafe on lost frames, arm only at zero throttle, range
-limits); the module's screen rules are a convenience on top. Manifests are signed, so only DevoArc
+limits); the module's screen rules are a convenience on top. For `firmwareUpdate`, the firmware itself
+must refuse updates while the device is active. For example, the butterfly closes its update Wi-Fi the
+first time it is armed, and ignores control input while an upload is running. Manifests are signed, so only DevoArc
 can publish a module the app will run.
