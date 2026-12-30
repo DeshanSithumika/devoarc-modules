@@ -6,7 +6,7 @@
 - **Module format specVersion 3** (`docs/MODULE_FORMAT.md`): device-synced state (`from`), `sendOnConnect`, text fields (`str`, `text` with `history`), `transport.mtu`, template `firmwareUpdate.password`, `len()`, and the `choice`, `textInput` and `log` widgets, foldable titled cards and slider `step`.
 - **Butterfly manifest 0.5.0:** Settings, Wi-Fi and Advanced sections (shown with butterfly firmware 0.5.0; older firmware gets an update banner); frames match `ButterflyCore/src/bf_settings.h`; the update password comes from the butterfly (falls back to `devoarc-fly` for 0.4.0).
 - Checked: `tool/check_module.dart` OK; `bin/publish.dart` and `bin/verify.dart` OK (catalog signed locally, 2026-12-31).
-- **Not pushed yet.** IoT Hub builds that only know specVersion 2 would show the module as needing an app update, so the new app build should be installed before this is pushed to `main`.
+- **Pushed to `main` on 2026-12-31** (commit 4bd98c8) at the owner's request, after the new app build was installed on the Pixel 9a. IoT Hub builds that only know specVersion 2 show this module as needing an app update.
 
 ## [Unreleased] 2026-12-30: Bionic Butterfly module 0.4.0: firmware update from the app (format specVersion 2)
 
