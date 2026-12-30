@@ -20,7 +20,7 @@
   - `dart test` 5/5;
   - app `flutter test` 157 passed, `flutter analyze` clean;
   - the real 0.4.0 `butterfly.ino.bin` (1,310,448 bytes) passes the app's file check, and the merged `.bin` is refused.
-- **Not pushed.** Pushing makes apps built before 2026-12-30 show the butterfly as "needs a newer version of the app". Push only after the app with specVersion 2 is installed on the test phones.
+- **Pushed to `main` at the owner's request (2026-12-30, commit `1ae41c0`).** Apps built before 2026-12-30 now show the butterfly as "needs a newer version of the app" until they are rebuilt with specVersion 2 support.
 - **Not yet tried on a phone.**
 
 ## [Unreleased] 2026-12-26: Mini Drone module 0.1.2: full control, faster link
