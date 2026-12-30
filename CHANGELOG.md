@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased] 2026-12-31: Bionic Butterfly module 0.5.0: settings, Wi-Fi and live log (format specVersion 3)
+
+- **Owner's request (2026-12-30):** control Wi-Fi and the butterfly's settings from the module, set the Wi-Fi password in the module, and show logs in an Advanced section with a switch. Owner's choices: Wi-Fi controls in the app; wing motion, trims, servo and battery; log toggle in Advanced.
+- **Module format specVersion 3** (`docs/MODULE_FORMAT.md`): device-synced state (`from`), `sendOnConnect`, text fields (`str`, `text` with `history`), `transport.mtu`, template `firmwareUpdate.password`, `len()`, and the `choice`, `textInput` and `log` widgets, foldable titled cards and slider `step`.
+- **Butterfly manifest 0.5.0:** Settings, Wi-Fi and Advanced sections (shown with butterfly firmware 0.5.0; older firmware gets an update banner); frames match `ButterflyCore/src/bf_settings.h`; the update password comes from the butterfly (falls back to `devoarc-fly` for 0.4.0).
+- Checked: `tool/check_module.dart` OK; `bin/publish.dart` and `bin/verify.dart` OK (catalog signed locally, 2026-12-31).
+- **Not pushed yet.** IoT Hub builds that only know specVersion 2 would show the module as needing an app update, so the new app build should be installed before this is pushed to `main`.
+
 ## [Unreleased] 2026-12-30: Bionic Butterfly module 0.4.0: firmware update from the app (format specVersion 2)
 
 - **Owner's request (2026-12-30):** check the IoT Hub module and set up firmware updates through it. This follows the butterfly's new Wi-Fi update window (`DevoArc-Bionic-Butterfly/documentation/wireless_update.md`).

@@ -221,6 +221,34 @@ and waits up to 45 s for the Bluetooth link to return. Firmware side: write the 
 OTA slot, so a failed upload keeps the old firmware. Reference:
 `DevoArc-Bionic-Butterfly/firmware/butterfly/wireless_update.h`.
 
+## specVersion 3 (2026-12-31)
+
+Added for device settings, text and logs. Anything below in a module needs `"specVersion": 3`; apps that only know version 2 show the module as needing an app update.
+
+| Where | Addition |
+|---|---|
+| `transport.mtu` | MTU the app asks for after connecting (23–517; Android only, iOS negotiates itself). |
+| `state.<name>.from` | Expression over device fields. When the device sends values, the variable takes the result **without sending anything**. If the user changed the variable in the last 0.8 s, it waits until they stop. Use it for settings the device stores. |
+| state `"type": "text"` | Text variable (for `textInput` and `str` output fields). |
+| `outputs[].sendOnConnect` | `false`: not written when the link comes up, only when one of its own values changes. Use it for settings frames, so the app does not overwrite what the device saved. |
+| output field `"type": "str"` | One length byte, then up to `maxLength` (1–240) UTF-8 bytes, zero-padded to a fixed size. |
+| input field `"type": "str"` | Length byte at `offset`, then the text. |
+| input field `"type": "text"` | All bytes from `offset` to the end, as UTF-8. With `"history": N` (1–2000) the app keeps the last N lines received, joining lines split across notifications. |
+| `firmwareUpdate.password` | May be a `{…}` template, e.g. `"{has(wifiPw) ? wifiPw : 'devoarc-fly'}"`, so the password the device reports is used. |
+| expressions | `len(text)`. |
+
+New widgets and properties:
+
+| Widget | Properties |
+|---|---|
+| `choice` | `bind` (number state), `label`, `options`: `[{ "value": 1, "label": "SG90" }, …]` (2 or more), `enabled`: segmented buttons |
+| `textInput` | `bind` (text state), `label`, `hint`, `obscure` (password with show/hide), `minLength`, `maxLength`, `saveLabel`, `enabled`: the value is set only when Save is pressed |
+| `log` | `field` (an input `text` field with `history`), `height`: a scrolling log with Copy and Clear |
+| `card` | `title`; `"collapsed": true/false` makes the card a fold-out section (closed or open at first) |
+| `slider` | `step` |
+
+Other behaviour changes in the app (all versions): an on-change frame is written only when one of the values it reads changes, and if a value changes while the previous write is still in flight, the latest value is written when it finishes instead of being dropped.
+
 ## Safety
 
 The app stops sending when its screen closes or the app goes to the background. **Put the

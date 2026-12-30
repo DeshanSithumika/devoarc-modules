@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "publishedAt": "2026-12-30T15:48:54.314399Z",
+  "publishedAt": "2026-12-30T17:19:07.054402Z",
   "modules": [
     {
       "moduleId": "devoarc.bionic_butterfly",
@@ -9,7 +9,7 @@
       "category": "Flying",
       "tagline": "Fly the robotic butterfly from your phone",
       "description": "A flapping-wing robotic butterfly (ESP32-C3, two wing servos: SG90 for bench tests; flying needs fast digital servos on a 2S battery). Fly it from the phone over Bluetooth LE: throttle sets the flap rate, a joystick steers and pitches, plus arm, glide and stop. Its nRF24 two-joystick radio remote still works and always takes priority when switched on.",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "minimumCoreVersion": "1.0.0",
       "supportedPlatforms": [
         "android",
@@ -30,7 +30,10 @@
         "flightState",
         "remoteOverride",
         "linkFailsafe",
-        "firmwareUpdateWifi"
+        "firmwareUpdateWifi",
+        "appSettings",
+        "wifiPassword",
+        "liveLog"
       ],
       "communicationProtocols": [
         {
@@ -50,22 +53,23 @@
       "commands": [],
       "hardwareNotes": [
         "Needs butterfly firmware with phone control (DevoArc-Bionic-Butterfly/firmware/butterfly, Bluetooth name \"DevoArc Butterfly XXXX\").",
-        "Firmware update from the app (Update firmware button, top right) needs butterfly firmware 0.4.0 or later and partition scheme \"Minimal SPIFFS\". The first 0.4.0 install must come from a computer: see DevoArc-Bionic-Butterfly/documentation/wireless_update.md.",
+        "Settings, Wi-Fi and the live log need butterfly firmware 0.5.0. Firmware update from the app (top-right icon) needs 0.4.0 or later and partition scheme \"Minimal SPIFFS\"; the first install of 0.4.0+ comes from a computer (DevoArc-Bionic-Butterfly/documentation/wireless_update.md).",
         "Failsafe: without phone frames for 0.4 s the wings glide; after 2.5 s they stop and return to centre. Arming is accepted only at zero throttle.",
         "Bench-tested only; not yet flown."
       ],
       "releaseStatus": "TESTING",
-      "releaseNotes": "Adds Update firmware: choose the butterfly .bin (file or link) and the app joins the butterfly's own Wi-Fi, uploads it and waits for the butterfly to come back. The app checks the file first (ESP32-C3 app image, butterfly marker, size). Shows the installed firmware version. Needs butterfly firmware 0.4.0 and an app that supports module format 2.",
+      "releaseNotes": "New Settings, Wi-Fi and Advanced sections (butterfly firmware 0.5.0). Settings: servo type, wave shape, wing amplitude, flap rate range, left/right trim, steering strength, 1S/2S battery and battery cut-off, saved on the butterfly; Reset to defaults. Wi-Fi: turn the update Wi-Fi on or off and set its password; the app uses that password for firmware updates. Advanced: live log from the butterfly with copy and clear. Settings can only change while disarmed.",
       "accentColor": "#B07CF2",
       "publisher": "DevoArc",
       "runtime": {
         "kind": "declarative",
-        "specVersion": 2,
+        "specVersion": 3,
         "icon": "flutter_dash",
         "transport": {
           "type": "ble",
           "service": "6f1a0001-7b8e-4d3c-9a51-b7e1f1a5b001",
-          "namePrefix": "DevoArc Butterfly"
+          "namePrefix": "DevoArc Butterfly",
+          "mtu": 247
         },
         "state": {
           "throttle": {
@@ -93,6 +97,95 @@
           "glide": {
             "type": "bool",
             "default": false
+          },
+          "servo": {
+            "type": "number",
+            "from": "dServo",
+            "min": 1,
+            "max": 2,
+            "default": 1
+          },
+          "wave": {
+            "type": "number",
+            "from": "dWave",
+            "min": 0,
+            "max": 1,
+            "default": 1
+          },
+          "amp": {
+            "type": "number",
+            "from": "dAmp",
+            "min": 10,
+            "max": 85,
+            "default": 50
+          },
+          "minHz": {
+            "type": "number",
+            "from": "dMinHz",
+            "min": 5,
+            "max": 60,
+            "default": 10
+          },
+          "maxHz": {
+            "type": "number",
+            "from": "dMaxHz",
+            "min": 5,
+            "max": 60,
+            "default": 30
+          },
+          "trimL": {
+            "type": "number",
+            "from": "dTrimL",
+            "min": -30,
+            "max": 30,
+            "default": 0
+          },
+          "trimR": {
+            "type": "number",
+            "from": "dTrimR",
+            "min": -30,
+            "max": 30,
+            "default": 0
+          },
+          "steerPct": {
+            "type": "number",
+            "from": "dSteer",
+            "min": 0,
+            "max": 90,
+            "default": 50
+          },
+          "cells": {
+            "type": "number",
+            "from": "dCells",
+            "min": 1,
+            "max": 2,
+            "default": 1
+          },
+          "batteryCheck": {
+            "type": "bool",
+            "from": "dBattCheck == 1",
+            "default": false
+          },
+          "wifiOn": {
+            "type": "bool",
+            "from": "dWifiOn == 1",
+            "default": false
+          },
+          "logsOn": {
+            "type": "bool",
+            "from": "dLogsOn == 1",
+            "default": false
+          },
+          "resetSeq": {
+            "type": "number",
+            "from": "dReset",
+            "min": 0,
+            "max": 255,
+            "default": 0
+          },
+          "wifiPassword": {
+            "type": "text",
+            "from": "wifiPw"
           }
         },
         "outputs": [
@@ -135,6 +228,93 @@
               {
                 "type": "u8",
                 "counter": true
+              }
+            ]
+          },
+          {
+            "characteristic": "6f1a0004-7b8e-4d3c-9a51-b7e1f1a5b001",
+            "withResponse": true,
+            "sendOnConnect": false,
+            "fields": [
+              {
+                "type": "u8",
+                "const": 183
+              },
+              {
+                "type": "u8",
+                "const": 1
+              },
+              {
+                "type": "u8",
+                "value": "servo"
+              },
+              {
+                "type": "u8",
+                "value": "wave"
+              },
+              {
+                "type": "u8",
+                "value": "amp"
+              },
+              {
+                "type": "u8",
+                "value": "minHz"
+              },
+              {
+                "type": "u8",
+                "value": "maxHz"
+              },
+              {
+                "type": "i8",
+                "value": "trimL"
+              },
+              {
+                "type": "i8",
+                "value": "trimR"
+              },
+              {
+                "type": "u8",
+                "value": "steerPct"
+              },
+              {
+                "type": "u8",
+                "value": "cells"
+              },
+              {
+                "type": "u8",
+                "value": "batteryCheck"
+              },
+              {
+                "type": "u8",
+                "value": "wifiOn"
+              },
+              {
+                "type": "u8",
+                "value": "logsOn"
+              },
+              {
+                "type": "u8",
+                "value": "resetSeq"
+              }
+            ]
+          },
+          {
+            "characteristic": "6f1a0005-7b8e-4d3c-9a51-b7e1f1a5b001",
+            "withResponse": true,
+            "sendOnConnect": false,
+            "fields": [
+              {
+                "type": "u8",
+                "const": 183
+              },
+              {
+                "type": "u8",
+                "const": 2
+              },
+              {
+                "type": "str",
+                "value": "wifiPassword",
+                "maxLength": 63
               }
             ]
           }
@@ -213,6 +393,133 @@
                 "offset": 10,
                 "type": "u16be",
                 "optional": true
+              }
+            ]
+          },
+          {
+            "characteristic": "6f1a0004-7b8e-4d3c-9a51-b7e1f1a5b001",
+            "notify": true,
+            "read": true,
+            "match": [
+              {
+                "offset": 0,
+                "type": "u8",
+                "equals": 183
+              },
+              {
+                "offset": 1,
+                "type": "u8",
+                "equals": 1
+              }
+            ],
+            "fields": [
+              {
+                "name": "dServo",
+                "offset": 2,
+                "type": "u8"
+              },
+              {
+                "name": "dWave",
+                "offset": 3,
+                "type": "u8"
+              },
+              {
+                "name": "dAmp",
+                "offset": 4,
+                "type": "u8"
+              },
+              {
+                "name": "dMinHz",
+                "offset": 5,
+                "type": "u8"
+              },
+              {
+                "name": "dMaxHz",
+                "offset": 6,
+                "type": "u8"
+              },
+              {
+                "name": "dTrimL",
+                "offset": 7,
+                "type": "i8"
+              },
+              {
+                "name": "dTrimR",
+                "offset": 8,
+                "type": "i8"
+              },
+              {
+                "name": "dSteer",
+                "offset": 9,
+                "type": "u8"
+              },
+              {
+                "name": "dCells",
+                "offset": 10,
+                "type": "u8"
+              },
+              {
+                "name": "dBattCheck",
+                "offset": 11,
+                "type": "u8"
+              },
+              {
+                "name": "dWifiOn",
+                "offset": 12,
+                "type": "u8"
+              },
+              {
+                "name": "dLogsOn",
+                "offset": 13,
+                "type": "u8"
+              },
+              {
+                "name": "dReset",
+                "offset": 14,
+                "type": "u8"
+              }
+            ]
+          },
+          {
+            "characteristic": "6f1a0005-7b8e-4d3c-9a51-b7e1f1a5b001",
+            "notify": true,
+            "read": true,
+            "match": [
+              {
+                "offset": 0,
+                "type": "u8",
+                "equals": 183
+              },
+              {
+                "offset": 1,
+                "type": "u8",
+                "equals": 2
+              }
+            ],
+            "fields": [
+              {
+                "name": "wifiPw",
+                "offset": 2,
+                "type": "str"
+              }
+            ]
+          },
+          {
+            "characteristic": "6f1a0006-7b8e-4d3c-9a51-b7e1f1a5b001",
+            "notify": true,
+            "match": [
+              {
+                "offset": 0,
+                "type": "u8",
+                "equals": 184
+              }
+            ],
+            "fields": [
+              {
+                "name": "logText",
+                "offset": 1,
+                "type": "text",
+                "history": 500
               }
             ]
           }
@@ -371,10 +678,219 @@
           },
           {
             "type": "banner",
-            "visible": "has(fwMajor) && bit(flags, 2) && !armed",
-            "icon": "system_update",
+            "visible": "has(fwMajor) && !has(dServo)",
+            "icon": "info",
             "tone": "'info'",
-            "text": "Firmware {fwMajor}.{fwMinor}.{fwPatch}. Update Wi-Fi is open until you arm: tap the update icon at the top to install new firmware."
+            "text": "Settings, Wi-Fi and the live log need butterfly firmware 0.5.0. Firmware {fwMajor}.{fwMinor}.{fwPatch} is installed: tap the update icon at the top."
+          },
+          {
+            "type": "card",
+            "title": "Settings",
+            "collapsed": true,
+            "visible": "has(dServo)",
+            "children": [
+              {
+                "type": "text",
+                "style": "small",
+                "text": "{armed || (has(flightState) && flightState != 0) ? 'Disarm to change settings.' : 'Saved on the butterfly. Changes apply at once and are kept after power-off.'}"
+              },
+              {
+                "type": "choice",
+                "bind": "servo",
+                "label": "SERVOS",
+                "enabled": "!armed && (!has(flightState) || flightState == 0)",
+                "options": [
+                  {
+                    "value": 1,
+                    "label": "SG90 (bench)"
+                  },
+                  {
+                    "value": 2,
+                    "label": "SDS1601 (flight)"
+                  }
+                ]
+              },
+              {
+                "type": "choice",
+                "bind": "wave",
+                "label": "WING MOTION",
+                "enabled": "!armed && (!has(flightState) || flightState == 0)",
+                "options": [
+                  {
+                    "value": 1,
+                    "label": "Sine (smooth)"
+                  },
+                  {
+                    "value": 0,
+                    "label": "Triangle (more thrust)"
+                  }
+                ]
+              },
+              {
+                "type": "slider",
+                "bind": "amp",
+                "step": 1,
+                "label": "AMPLITUDE",
+                "display": "±{round(amp)}°",
+                "enabled": "!armed && (!has(flightState) || flightState == 0)"
+              },
+              {
+                "type": "slider",
+                "bind": "minHz",
+                "step": 1,
+                "label": "SLOWEST FLAP",
+                "display": "{fixed(minHz / 10, 1)} Hz",
+                "enabled": "!armed && (!has(flightState) || flightState == 0)"
+              },
+              {
+                "type": "slider",
+                "bind": "maxHz",
+                "step": 1,
+                "label": "FASTEST FLAP",
+                "display": "{fixed(maxHz / 10, 1)} Hz",
+                "enabled": "!armed && (!has(flightState) || flightState == 0)"
+              },
+              {
+                "type": "text",
+                "style": "small",
+                "text": "{servo == 1 ? 'SG90 limit: ±60°, 3.0 Hz.' : 'SDS1601 limit: ±85°, 6.0 Hz.'} The butterfly caps higher values."
+              },
+              {
+                "type": "slider",
+                "bind": "trimL",
+                "step": 1,
+                "label": "LEFT WING TRIM",
+                "display": "{round(trimL) > 0 ? '+' : ''}{round(trimL)}°",
+                "enabled": "!armed && (!has(flightState) || flightState == 0)"
+              },
+              {
+                "type": "slider",
+                "bind": "trimR",
+                "step": 1,
+                "label": "RIGHT WING TRIM",
+                "display": "{round(trimR) > 0 ? '+' : ''}{round(trimR)}°",
+                "enabled": "!armed && (!has(flightState) || flightState == 0)"
+              },
+              {
+                "type": "slider",
+                "bind": "steerPct",
+                "step": 5,
+                "label": "STEERING STRENGTH",
+                "display": "{round(steerPct)}%",
+                "enabled": "!armed && (!has(flightState) || flightState == 0)"
+              },
+              {
+                "type": "choice",
+                "bind": "cells",
+                "label": "BATTERY",
+                "enabled": "!armed && (!has(flightState) || flightState == 0)",
+                "options": [
+                  {
+                    "value": 1,
+                    "label": "1S"
+                  },
+                  {
+                    "value": 2,
+                    "label": "2S"
+                  }
+                ]
+              },
+              {
+                "type": "toggle",
+                "bind": "batteryCheck",
+                "label": "Low-battery glide and cut-off",
+                "enabled": "!armed && (!has(flightState) || flightState == 0)"
+              },
+              {
+                "type": "banner",
+                "visible": "!batteryCheck",
+                "icon": "battery_alert",
+                "tone": "'warn'",
+                "text": "Battery check is off: bench testing only. Turn it on before flying."
+              },
+              {
+                "type": "text",
+                "style": "small",
+                "text": "1S and 2S need different sense resistors on the butterfly (1S: 100k/100k, 2S: 51k/20k)."
+              },
+              {
+                "type": "button",
+                "style": "outlined",
+                "label": "Reset to defaults",
+                "icon": "'refresh'",
+                "enabled": "!armed && (!has(flightState) || flightState == 0)",
+                "actions": [
+                  {
+                    "set": "resetSeq",
+                    "to": "(resetSeq + 1) % 256"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "card",
+            "title": "Wi-Fi",
+            "collapsed": true,
+            "visible": "has(dServo)",
+            "children": [
+              {
+                "type": "toggle",
+                "bind": "wifiOn",
+                "label": "Update Wi-Fi",
+                "enabled": "wifiOn || (!armed && (!has(flightState) || flightState == 0))"
+              },
+              {
+                "type": "text",
+                "style": "small",
+                "text": "{wifiOn ? 'On: network DevoArc-Butterfly-' + hex(unitId, 4) + ', address 192.168.4.1. Tap the update icon at the top to install firmware.' : 'Off. It turns off by itself when the wings are armed, and only turns on while disarmed.'}"
+              },
+              {
+                "type": "textInput",
+                "bind": "wifiPassword",
+                "label": "Wi-Fi password",
+                "obscure": true,
+                "minLength": 8,
+                "maxLength": 63,
+                "saveLabel": "Save",
+                "enabled": "link.connected"
+              },
+              {
+                "type": "text",
+                "style": "small",
+                "text": "Used to join the butterfly's update Wi-Fi from a phone or computer, and for browser uploads (user devoarc). 8 to 63 characters. The app reads it from the butterfly over Bluetooth."
+              }
+            ]
+          },
+          {
+            "type": "card",
+            "title": "Advanced",
+            "collapsed": true,
+            "visible": "has(dServo)",
+            "children": [
+              {
+                "type": "toggle",
+                "bind": "logsOn",
+                "label": "Live log",
+                "enabled": "link.connected"
+              },
+              {
+                "type": "text",
+                "style": "small",
+                "text": "Streams the butterfly's log (boot messages, links, state, battery every 10 s, settings, Wi-Fi). Turns off when the phone disconnects."
+              },
+              {
+                "type": "log",
+                "field": "logText",
+                "height": 260
+              },
+              {
+                "type": "stat",
+                "icon": "info",
+                "label": "Firmware",
+                "value": "{has(fwMajor) ? fwMajor + '.' + fwMinor + '.' + fwPatch : '–'}"
+              }
+            ]
           },
           {
             "type": "text",
@@ -385,7 +901,7 @@
         "firmwareUpdate": {
           "method": "wifiApUpload",
           "ssid": "DevoArc-Butterfly-{has(unitId) ? hex(unitId, 4) : 'XXXX'}",
-          "password": "devoarc-fly",
+          "password": "{has(wifiPw) ? wifiPw : 'devoarc-fly'}",
           "url": "http://192.168.4.1/update",
           "field": "firmware",
           "user": "devoarc",
@@ -393,15 +909,15 @@
           "maxBytes": 1966080,
           "imageTag": "butterfly",
           "available": "has(fwMajor) && bit(flags, 2) && !armed",
-          "blockedText": "{!has(fwMajor) ? 'This butterfly runs firmware older than 0.4.0, which the app cannot update. Install 0.4.0 once from a computer (Arduino IDE network port or browser), see the hardware notes.' : (armed ? 'Disarm first.' : 'The update Wi-Fi closes once the wings have been armed. Switch the butterfly off and on again, do not arm, then come back here.')}",
+          "blockedText": "{!has(fwMajor) ? 'This butterfly runs firmware older than 0.4.0, which the app cannot update. Install 0.4.0 or later once from a computer (Arduino IDE network port or browser), see the hardware notes.' : (armed ? 'Disarm first.' : (has(dWifiOn) ? 'Turn on Update Wi-Fi in the Wi-Fi section of the butterfly screen, then come back.' : 'The update Wi-Fi closes once the wings have been armed. Switch the butterfly off and on again, do not arm, then come back here.'))}",
           "currentVersion": "{has(fwMajor) ? fwMajor + '.' + fwMinor + '.' + fwPatch : ''}",
-          "instructions": "Keep the butterfly disarmed, powered and next to the phone. The app joins the butterfly's Wi-Fi (your phone may ask to allow it), sends the firmware and waits while it restarts, about 30 seconds in all. Choose the butterfly.ino.bin file from the build, not the merged or bootloader file. If the upload stops halfway, the old firmware keeps running."
+          "instructions": "Keep the butterfly disarmed, powered and next to the phone. The app joins the butterfly's Wi-Fi with the password from the Wi-Fi section (your phone may ask to allow it), sends the firmware and waits while it restarts, about 30 seconds in all. Choose the butterfly.ino.bin file from the build, not the merged or bootloader file. If the upload stops halfway, the old firmware keeps running."
         }
       },
       "iconUrl": "https://raw.githubusercontent.com/DeshanSithumika/devoarc-modules/main/modules/devoarc.bionic_butterfly/icon.png",
       "iconSha256": "0ef17cbdb6ddeab663d1b15b216a60f3308c4673599321121b689f3fe0d874d5",
-      "checksum": "sha256:03682f59e675ca1177b6d639da2e93c023f13c642f0818bea96c985b4b338a16",
-      "signature": "4CDBWrGOZbMswqIpNgSnfpESRXN7OelAxoJf2E+vq1K2OalGPXLEYmBiIMKaJXQOR/yTqMgtHdH0z9YtnDnlDQ=="
+      "checksum": "sha256:073a2f1030eb02c8793abca0702e57fc540525094afa479f51abf9017eeb7572",
+      "signature": "wVCsJEQq5HA4bo7+ySOxgkFdWpxf9LK/msvkunLUDBE0YAT4v9NKedXaM9mKOcYvDvzL7qFm99qoQUQWFwu1Dg=="
     },
     {
       "moduleId": "devoarc.bionic_butterfly_bldc",
