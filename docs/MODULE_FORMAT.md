@@ -52,6 +52,7 @@ An app that only knows an older `specVersion` shows the module as "needs a newer
 | Property | Meaning |
 |---|---|
 | `type` | `"ble"` (the only transport in specVersion 1) |
+| `wifi` | specVersion 4: optional Wi-Fi (UDP) link, see below |
 | `service` | 128-bit GATT service UUID. The device must advertise it; the app scans for it |
 | `namePrefix` | Only devices whose advertised name starts with this are offered during pairing |
 | `connectTimeoutMs` | Optional, default 12000 |
@@ -248,6 +249,36 @@ New widgets and properties:
 | `slider` | `step` |
 
 Other behaviour changes in the app (all versions): an on-change frame is written only when one of the values it reads changes, and if a value changes while the previous write is still in flight, the latest value is written when it finishes instead of being dropped.
+
+## specVersion 4 (2027-01-01): Wi-Fi link
+
+Adds `transport.wifi`: the device can also be controlled over its own Wi-Fi access point, with the same frames carried over UDP. A module with `transport.wifi` needs `"specVersion": 4`; apps that only know version 3 show it as needing an app update. Bluetooth stays the main link: pairing, and learning the device's Wi-Fi name and password, still happen over Bluetooth.
+
+```json
+"wifi": {
+  "ssid": "DevoArc-Butterfly-{has(unitId) ? hex(unitId, 4) : 'XXXX'}",
+  "password": "{has(wifiPw) ? wifiPw : 'devoarc-fly'}",
+  "host": "192.168.4.1",
+  "port": 4210,
+  "channels": ["6f1a0002-…", "6f1a0003-…", "6f1a0004-…", "6f1a0005-…", "6f1a0006-…"]
+}
+```
+
+| Property | Meaning |
+|---|---|
+| `ssid` | Template over device fields: the device's Wi-Fi name (as `firmwareUpdate.ssid`) |
+| `password` | Template over device fields, or plain text of 8–63 characters (WPA2). **Public** like every manifest value; a template lets the device report its own |
+| `host` | Device address on its own network, usually `192.168.4.1` |
+| `port` | UDP port on the device (1–65535) |
+| `channels` | Characteristic UUIDs (1–256, none twice). The position in the list is the channel number. Every UUID must be used by an input or output, and every input and output characteristic must be listed |
+
+Protocol (device side):
+- Each UDP datagram is `[channel: u8][payload]`. The payload is byte for byte the value of characteristic `channels[channel]`.
+- Phone → device: channel + payload is a write. The channel byte alone is a read request; the device answers with `[channel]` + the current value.
+- Device → phone: answers and "notifications" go to the address and port of the last datagram the device received. Send something at least every 2 s (the butterfly sends status at 5 Hz); the app counts the link as dropped after 2 s without a datagram and reconnects.
+- On connect the app sends a read request on every input channel (repeated every 300 ms) and waits up to `connectTimeoutMs` for the first datagram.
+
+In the app: the device screen shows a **Bluetooth / Wi-Fi** switch. Wi-Fi can be chosen once the device fields that `ssid` and `password` read are known (connect over Bluetooth first). Choosing Wi-Fi stops the Bluetooth link, joins the network from inside the app, and connects over UDP. Screen state (throttle, arm) starts again from the defaults on each switch. Switching back, or leaving the screen, stops the link and gives the phone its normal network back. **Update firmware** is not available while on Wi-Fi. Firmware side: treat Wi-Fi frames exactly like Bluetooth ones, with the same arm guard and failsafe. Reference: `DevoArc-Bionic-Butterfly/documentation/wifi_control.md`.
 
 ## Safety
 

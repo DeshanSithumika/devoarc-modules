@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased] 2027-01-01: Bionic Butterfly module 0.6.0: Wi-Fi link (format specVersion 4), Perch button, DS041MG label
+
+- **Owner's request (2027-01-01):** control the butterfly over Wi-Fi from the module; owner chose the butterfly's own hotspot.
+- **Module format specVersion 4** (`docs/MODULE_FORMAT.md`): optional `transport.wifi` (ssid/password templates, host, UDP port, channel list). The IoT Hub app gained the UDP transport and a Bluetooth / Wi-Fi switch (`devoarc-iot-hub/docs/STATUS.md`, 2027-01-01). IoT Hub builds that know only specVersion 3 will show this module as needing an app update, **so publish it only together with the new app build**.
+- **Butterfly manifest 0.6.0:** specVersion 4, `transport.wifi` (192.168.4.1:4210, channels 6f1a0002–6f1a0006), feature `wifiFlightControl`, hardware note. The servo choice "SDS1601 (flight)" is now "DS041MG / SDS1601 (flight)", with the same value.
+- Checked: `check_module` OK against the new app parser; app `flutter test` 185 passed, `flutter analyze` clean; `publish` + `verify` OK (catalog signed locally 2027-01-01).
+- **Pushed to `main` on 2027-01-01** at the owner's request, after the new app build was installed on the Pixel 9a.
+
+### Earlier the same day: [Unreleased] 2027-01-01: Bionic Butterfly module 0.6.0: Perch button
+
+- **Owner's request (2027-01-01):** perch mode for the butterfly (firmware 0.6.0, `DevoArc-Bionic-Butterfly/CHANGELOG.md`).
+- **Butterfly manifest 0.6.0:** `perch` state sent as control flag bit 2; a Perch button (enabled while armed) next to Glide; Arm, Glide and Stop clear it; flightState 6 = "Perching"; feature `perchMode`. Firmware older than 0.6.0 ignores the bit and glides.
+- Checked: `tool/check_module.dart` OK; `bin/publish.dart` + `bin/verify.dart` OK (catalog signed locally, 2027-01-01). **Not pushed**; the app fixture `devoarc-iot-hub/test/fixtures/butterfly_manifest.json` is still the 0.5.0 copy.
+
 ## [Unreleased] 2026-12-31: Bionic Butterfly module 0.5.0: settings, Wi-Fi and live log (format specVersion 3)
 
 - **Owner's request (2026-12-30):** control Wi-Fi and the butterfly's settings from the module, set the Wi-Fi password in the module, and show logs in an Advanced section with a switch. Owner's choices: Wi-Fi controls in the app; wing motion, trims, servo and battery; log toggle in Advanced.

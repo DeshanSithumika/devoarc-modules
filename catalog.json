@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "publishedAt": "2026-12-30T17:19:07.054402Z",
+  "publishedAt": "2027-01-01T10:13:48.461826Z",
   "modules": [
     {
       "moduleId": "devoarc.bionic_butterfly",
@@ -8,8 +8,8 @@
       "name": "Bionic Butterfly",
       "category": "Flying",
       "tagline": "Fly the robotic butterfly from your phone",
-      "description": "A flapping-wing robotic butterfly (ESP32-C3, two wing servos: SG90 for bench tests; flying needs fast digital servos on a 2S battery). Fly it from the phone over Bluetooth LE: throttle sets the flap rate, a joystick steers and pitches, plus arm, glide and stop. Its nRF24 two-joystick radio remote still works and always takes priority when switched on.",
-      "version": "0.5.0",
+      "description": "A flapping-wing robotic butterfly (ESP32-C3, two wing servos: SG90 for bench tests; flying needs fast digital servos on a 2S battery). Fly it from the phone over Bluetooth LE or the butterfly's own Wi-Fi: throttle sets the flap rate, a joystick steers and pitches, plus arm, glide, perch and stop. Its nRF24 two-joystick radio remote still works and always takes priority when switched on.",
+      "version": "0.6.0",
       "minimumCoreVersion": "1.0.0",
       "supportedPlatforms": [
         "android",
@@ -25,6 +25,8 @@
         "bleFlightControl",
         "armDisarm",
         "glideMode",
+        "perchMode",
+        "wifiFlightControl",
         "emergencyStop",
         "batteryTelemetry",
         "flightState",
@@ -44,6 +46,12 @@
         },
         {
           "transport": "wifiAccessPoint",
+          "name": "butterfly-wifi-control",
+          "version": 1,
+          "purpose": "Optional flight control over the butterfly's own Wi-Fi (UDP 4210, same frames as Bluetooth); needs firmware 0.6.0"
+        },
+        {
+          "transport": "wifiAccessPoint",
           "name": "butterfly-wifi-update",
           "version": 1,
           "purpose": "Firmware upload to the butterfly's own Wi-Fi access point (from power-up until the first arm)"
@@ -54,22 +62,37 @@
       "hardwareNotes": [
         "Needs butterfly firmware with phone control (DevoArc-Bionic-Butterfly/firmware/butterfly, Bluetooth name \"DevoArc Butterfly XXXX\").",
         "Settings, Wi-Fi and the live log need butterfly firmware 0.5.0. Firmware update from the app (top-right icon) needs 0.4.0 or later and partition scheme \"Minimal SPIFFS\"; the first install of 0.4.0+ comes from a computer (DevoArc-Bionic-Butterfly/documentation/wireless_update.md).",
+        "Perch (wings rest open and slowly open and close at zero throttle) needs butterfly firmware 0.6.0; older firmware glides instead. On the radio remote: hold the glide button for 1 s.",
+        "Flying over Wi-Fi (firmware 0.6.0): connect over Bluetooth once, then switch the link to Wi-Fi at the top of the screen. The phone joins the butterfly's Wi-Fi and has no internet meanwhile. The butterfly's Wi-Fi must be open (from power-up until armed over Bluetooth or the remote, or turned on in the Wi-Fi section).",
         "Failsafe: without phone frames for 0.4 s the wings glide; after 2.5 s they stop and return to centre. Arming is accepted only at zero throttle.",
         "Bench-tested only; not yet flown."
       ],
       "releaseStatus": "TESTING",
-      "releaseNotes": "New Settings, Wi-Fi and Advanced sections (butterfly firmware 0.5.0). Settings: servo type, wave shape, wing amplitude, flap rate range, left/right trim, steering strength, 1S/2S battery and battery cut-off, saved on the butterfly; Reset to defaults. Wi-Fi: turn the update Wi-Fi on or off and set its password; the app uses that password for firmware updates. Advanced: live log from the butterfly with copy and clear. Settings can only change while disarmed.",
+      "releaseNotes": "New: fly over the butterfly's own Wi-Fi as well as Bluetooth (link switch at the top; needs this app version). New Perch button (butterfly firmware 0.6.0): while armed at zero throttle the wings rest open and slowly open and close, like a butterfly sitting on a flower. The joystick's pitch sets how far they open. Raise the throttle to fly; Glide, Stop, signal loss and low battery all end it. Previous: Settings, Wi-Fi and Advanced sections (0.5.0).",
       "accentColor": "#B07CF2",
       "publisher": "DevoArc",
       "runtime": {
         "kind": "declarative",
-        "specVersion": 3,
+        "specVersion": 4,
         "icon": "flutter_dash",
         "transport": {
           "type": "ble",
           "service": "6f1a0001-7b8e-4d3c-9a51-b7e1f1a5b001",
           "namePrefix": "DevoArc Butterfly",
-          "mtu": 247
+          "mtu": 247,
+          "wifi": {
+            "ssid": "DevoArc-Butterfly-{has(unitId) ? hex(unitId, 4) : 'XXXX'}",
+            "password": "{has(wifiPw) ? wifiPw : 'devoarc-fly'}",
+            "host": "192.168.4.1",
+            "port": 4210,
+            "channels": [
+              "6f1a0002-7b8e-4d3c-9a51-b7e1f1a5b001",
+              "6f1a0003-7b8e-4d3c-9a51-b7e1f1a5b001",
+              "6f1a0004-7b8e-4d3c-9a51-b7e1f1a5b001",
+              "6f1a0005-7b8e-4d3c-9a51-b7e1f1a5b001",
+              "6f1a0006-7b8e-4d3c-9a51-b7e1f1a5b001"
+            ]
+          }
         },
         "state": {
           "throttle": {
@@ -95,6 +118,10 @@
             "default": false
           },
           "glide": {
+            "type": "bool",
+            "default": false
+          },
+          "perch": {
             "type": "bool",
             "default": false
           },
@@ -222,6 +249,10 @@
                   {
                     "value": "glide",
                     "bit": 1
+                  },
+                  {
+                    "value": "perch",
+                    "bit": 2
                   }
                 ]
               },
@@ -352,7 +383,8 @@
                   "Gliding",
                   "Signal lost: gliding",
                   "Signal lost: wings stopped",
-                  "Low battery"
+                  "Low battery",
+                  "Perching"
                 ]
               },
               {
@@ -549,7 +581,7 @@
                 "type": "pill",
                 "text": "{flightStateLabel}",
                 "visible": "has(flightState)",
-                "tone": "choose(flightState, 'muted', 'ok', 'ok', 'warn', 'error', 'warn')"
+                "tone": "choose(flightState, 'muted', 'ok', 'ok', 'warn', 'error', 'warn', 'ok')"
               },
               {
                 "type": "pill",
@@ -619,6 +651,10 @@
                   {
                     "set": "glide",
                     "to": "false"
+                  },
+                  {
+                    "set": "perch",
+                    "to": "false"
                   }
                 ]
               },
@@ -632,6 +668,28 @@
                   {
                     "set": "glide",
                     "to": "!glide"
+                  },
+                  {
+                    "set": "perch",
+                    "to": "false"
+                  }
+                ]
+              },
+              {
+                "type": "button",
+                "style": "outlined",
+                "label": "{perch ? 'Perching' : 'Perch'}",
+                "icon": "perch ? 'flight_land' : 'eco'",
+                "highlight": "perch",
+                "enabled": "source != 1 && armed",
+                "actions": [
+                  {
+                    "set": "perch",
+                    "to": "!perch"
+                  },
+                  {
+                    "set": "glide",
+                    "to": "false"
                   }
                 ]
               },
@@ -652,6 +710,10 @@
                   },
                   {
                     "set": "glide",
+                    "to": "false"
+                  },
+                  {
+                    "set": "perch",
                     "to": "false"
                   }
                 ]
@@ -706,7 +768,7 @@
                   },
                   {
                     "value": 2,
-                    "label": "SDS1601 (flight)"
+                    "label": "DS041MG / SDS1601 (flight)"
                   }
                 ]
               },
@@ -753,7 +815,7 @@
               {
                 "type": "text",
                 "style": "small",
-                "text": "{servo == 1 ? 'SG90 limit: ±60°, 3.0 Hz.' : 'SDS1601 limit: ±85°, 6.0 Hz.'} The butterfly caps higher values."
+                "text": "{servo == 1 ? 'SG90 limit: ±60°, 3.0 Hz.' : 'DS041MG / SDS1601 limit: ±85°, 6.0 Hz.'} The butterfly caps higher values."
               },
               {
                 "type": "slider",
@@ -916,8 +978,8 @@
       },
       "iconUrl": "https://raw.githubusercontent.com/DeshanSithumika/devoarc-modules/main/modules/devoarc.bionic_butterfly/icon.png",
       "iconSha256": "0ef17cbdb6ddeab663d1b15b216a60f3308c4673599321121b689f3fe0d874d5",
-      "checksum": "sha256:073a2f1030eb02c8793abca0702e57fc540525094afa479f51abf9017eeb7572",
-      "signature": "wVCsJEQq5HA4bo7+ySOxgkFdWpxf9LK/msvkunLUDBE0YAT4v9NKedXaM9mKOcYvDvzL7qFm99qoQUQWFwu1Dg=="
+      "checksum": "sha256:ca2b3c289323c338b863754c8dc4ab2cc18660240df0f11cf727b8bf074225f9",
+      "signature": "BInO1HZY28Xw2j0JTVjhvkeItkXfcY0VUCKTL3JXkiwQ4ei/nKFTdXCh0xQfbBi5bTSsfhdpU7lnbYbpzEkfAA=="
     },
     {
       "moduleId": "devoarc.bionic_butterfly_bldc",
